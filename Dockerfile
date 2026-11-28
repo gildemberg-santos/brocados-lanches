@@ -17,6 +17,7 @@ RUN --mount=type=cache,target=/root/.cache/node/corepack \
     --mount=type=cache,target=/root/.local/share/pnpm/store \
     cd frontend && pnpm install --frozen-lockfile --network-concurrency=4
 COPY design-system/tokens.css ./design-system/tokens.css
+COPY design-system/tokens.json ./design-system/tokens.json
 COPY frontend/ ./frontend/
 RUN --mount=type=cache,target=/root/.cache/node/corepack \
     cd frontend && pnpm build

@@ -13,6 +13,7 @@ RUN --mount=type=cache,target=/root/.cache/node/corepack \
     cd frontend && pnpm install --frozen-lockfile --network-concurrency=4
 
 COPY design-system/tokens.css ./design-system/tokens.css
+COPY design-system/tokens.json ./design-system/tokens.json
 COPY frontend/ ./frontend/
 
 # O DSN do navegador é valor de build (VITE_*), nunca de runtime.
