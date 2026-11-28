@@ -187,6 +187,42 @@ class CheckDesignSystemTest(unittest.TestCase):
 
         self.assertTrue(any("tokens.css" in error for error in errors))
 
+    def test_detects_tokens_json_missing_from_render_build(self) -> None:
+        self.write("Dockerfile", "COPY design-system/tokens.css ./design-system/tokens.css\n")
+
+        errors = check_design_system.collect_errors(self.root)
+
+        self.assertTrue(
+            any("Dockerfile" in error and "tokens.json" in error for error in errors)
+        )
+
+    def test_detects_tokens_json_missing_from_compose_build(self) -> None:
+        self.write(
+            "frontend/Dockerfile",
+            "COPY design-system/tokens.css ./design-system/tokens.css\n",
+        )
+
+        errors = check_design_system.collect_errors(self.root)
+
+        self.assertTrue(
+            any("frontend/Dockerfile" in error and "tokens.json" in error for error in errors)
+        )
+
+    def test_accepts_both_tokens_in_frontend_builds(self) -> None:
+        content = (
+            "COPY design-system/tokens.css ./design-system/tokens.css\n"
+            "COPY design-system/tokens.json ./design-system/tokens.json\n"
+        )
+        self.write("Dockerfile", content)
+        self.write("frontend/Dockerfile", content)
+
+        self.assertEqual(check_design_system.collect_errors(self.root), [])
+
+    def test_accepts_whole_design_system_directory_copy(self) -> None:
+        self.write("Dockerfile", "COPY design-system/ ./design-system/\n")
+
+        self.assertEqual(check_design_system.collect_errors(self.root), [])
+
     def write_visual_assets(self, image_name: str = "produto.webp") -> None:
         self.write(
             "frontend/src/styles/main.css",

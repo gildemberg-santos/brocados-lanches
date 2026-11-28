@@ -27,6 +27,7 @@ make design-check
 O validador `scripts/check_design_system.py` confere:
 
 - consistência entre `tokens.css` e `tokens.json`;
+- presença de `tokens.css` e `tokens.json` no contexto dos Dockerfiles que compilam o frontend;
 - cores literais (`#...`, `rgb`, `rgba`, `hsl`, `hsla`) em `frontend/`;
 - Tailwind CDN e Google Fonts CDN em `frontend/`.
 

@@ -152,6 +152,7 @@ commit → fmt/lint/test/docs/design/build → imagem → preview → aprovaçã
 - Blueprint: `render.yaml` com serviço web `brocados-lanches`, `dockerfilePath: ./Dockerfile`, `healthCheckPath: /healthz`.
 - Runtime: nginx serve SPA e faz proxy `/api` para Go local (`API_PORT=3000`); Render injeta `PORT`.
 - O template `deploy/nginx.conf.template` repassa `Upgrade`/`Connection` e mantém `proxy_read_timeout` longo nos canais WebSocket, como o nginx do Compose. Os dois arquivos e o proxy do Vite são validados por `make config-check`.
+- O `Dockerfile` raiz e o `frontend/Dockerfile` copiam `design-system/tokens.css` e `design-system/tokens.json` antes do `pnpm build`: o gerador do QR do Pix importa o JSON e `vue-tsc` falha quando ele não está no contexto da imagem. `make design-check` valida as duas cópias.
 - Segredos: `MONGODB_URI`, `ADMIN_BOOTSTRAP_NAME`, `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PASSWORD`.
 - Banco: MongoDB Atlas acessível pelo Render; definir `MONGO_DB=brocados`.
 - Após bootstrap do primeiro `owner`, remover `ADMIN_BOOTSTRAP_*`.

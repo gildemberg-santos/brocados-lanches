@@ -11,6 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TOKENS_CSS = Path("design-system/tokens.css")
 TOKENS_JSON = Path("design-system/tokens.json")
+FRONTEND_BUILD_DOCKERFILES = ("Dockerfile", "frontend/Dockerfile")
 SCAN_SUFFIXES = {".css", ".html", ".js", ".mjs", ".scss", ".ts", ".vue"}
 IGNORED_PARTS = {
     "node_modules",
@@ -174,6 +175,30 @@ def validate_tokens(root: Path) -> list[str]:
     return errors
 
 
+def validate_frontend_build_context(root: Path) -> list[str]:
+    """Falha quando o build do frontend não recebe os tokens do design system."""
+    errors: list[str] = []
+    for relative_path in FRONTEND_BUILD_DOCKERFILES:
+        path = root / relative_path
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8")
+        copies_directory = re.search(r"^\s*COPY\s+\S*design-system/?\s", text, re.MULTILINE)
+        for token in (TOKENS_CSS, TOKENS_JSON):
+            copies_file = re.search(
+                rf"^\s*COPY\s+.*\b{re.escape(str(token))}\b",
+                text,
+                re.MULTILINE,
+            )
+            if copies_directory or copies_file:
+                continue
+            errors.append(
+                f"{relative_path}: o build do frontend precisa copiar {token} "
+                "para o contexto da imagem"
+            )
+    return errors
+
+
 def frontend_files(root: Path) -> list[Path]:
     """Lista apenas os arquivos do frontend que precisam seguir o design system."""
     frontend = root / "frontend"
@@ -291,6 +316,7 @@ def collect_errors(root: Path = ROOT) -> list[str]:
     """Retorna inconsistências de token e violações visuais no frontend."""
     return (
         validate_tokens(root)
+        + validate_frontend_build_context(root)
         + scan_frontend(root)
         + validate_token_references(root)
         + validate_assets(root)

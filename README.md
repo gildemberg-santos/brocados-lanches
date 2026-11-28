@@ -193,7 +193,7 @@ make ps       # mostra o estado dos containers
 make down     # derruba os containers sem apagar o volume do MongoDB
 ```
 
-O backend é construído com as dependências de `backend/vendor/`, sem acesso à rede. O frontend baixa as dependências do npm no build da imagem; o primeiro build precisa de acesso ao registry.
+O backend é construído com as dependências de `backend/vendor/`, sem acesso à rede. O frontend baixa as dependências do npm no build da imagem; o primeiro build precisa de acesso ao registry. Os Dockerfiles que compilam o frontend (`Dockerfile` e `frontend/Dockerfile`) copiam `design-system/tokens.css` e `design-system/tokens.json`: o QR do Pix importa o JSON e `vue-tsc` falha se ele faltar no contexto. `make design-check` valida as duas cópias.
 
 Se o Docker não conseguir acessar o registry npm, use o caminho offline:
 
