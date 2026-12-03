@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 
+import { useCartStore } from '../stores/cart'
 import type { MenuProduct } from '../types/catalog'
 import PriceText from './PriceText.vue'
 import ProductImage from './ProductImage.vue'
@@ -10,13 +11,33 @@ const props = defineProps<{
   product: MenuProduct
 }>()
 
-const accessibleLabel = computed(
-  () => `Ver detalhes de ${props.product.name}${props.product.available ? '' : ' (esgotado)'}`,
+const cart = useCartStore()
+
+const quantityInCart = computed(() =>
+  cart.items.reduce(
+    (total, item) => (item.productId === props.product.id ? total + item.quantity : total),
+    0,
+  ),
 )
+
+const accessibleLabel = computed(() => {
+  const soldOut = props.product.available ? '' : ' (esgotado)'
+  const inCart =
+    quantityInCart.value > 0
+      ? ` (${quantityInCart.value} ${quantityInCart.value === 1 ? 'item' : 'itens'} no carrinho)`
+      : ''
+  return `Ver detalhes de ${props.product.name}${soldOut}${inCart}`
+})
 </script>
 
 <template>
-  <article class="product-card" :class="{ 'product-card--sold-out': !product.available }">
+  <article
+    class="product-card"
+    :class="{
+      'product-card--sold-out': !product.available,
+      'product-card--in-cart': quantityInCart > 0,
+    }"
+  >
     <RouterLink
       class="product-card__link"
       :to="{ name: 'product', params: { slug: product.slug } }"
@@ -30,6 +51,9 @@ const accessibleLabel = computed(
           :height="360"
         />
         <span v-if="!product.available" class="product-card__badge">Esgotado</span>
+        <span v-if="quantityInCart > 0" class="product-card__cart-badge" aria-hidden="true">
+          {{ quantityInCart }} no carrinho
+        </span>
       </div>
 
       <div class="product-card__body">
@@ -70,6 +94,10 @@ const accessibleLabel = computed(
   transform: translateY(-2px);
 }
 
+.product-card--in-cart .product-card__link {
+  border-color: var(--brand-primary);
+}
+
 .product-card__media {
   position: relative;
   aspect-ratio: 4 / 3;
@@ -90,6 +118,20 @@ const accessibleLabel = computed(
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+.product-card__cart-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 5px 9px;
+  border: 1px solid var(--brand-primary);
+  border-radius: 999px;
+  background: var(--bg-primary);
+  color: var(--brand-primary);
+  font-size: var(--font-size-caption);
+  font-weight: 800;
+  letter-spacing: 0.02em;
 }
 
 .product-card__body {

@@ -8,6 +8,7 @@ import CartSummary from '../components/CartSummary.vue'
 import EmptyState from '../components/EmptyState.vue'
 import ErrorState from '../components/ErrorState.vue'
 import LoadingSkeleton from '../components/LoadingSkeleton.vue'
+import PriceText from '../components/PriceText.vue'
 import { buildCartLines, calculateSubtotalCents } from '../features/cart/cart'
 import { useCartStore } from '../stores/cart'
 import { useMenuStore } from '../stores/menu'
@@ -19,6 +20,9 @@ const router = useRouter()
 const isLoading = computed(() => menu.state === 'idle' || menu.state === 'loading')
 const lines = computed(() => buildCartLines(cart.items, menu.products).lines)
 const subtotalCents = computed(() => calculateSubtotalCents(lines.value))
+const showMobileCta = computed(
+  () => !cart.isEmpty && !isLoading.value && menu.state !== 'error' && lines.value.length > 0,
+)
 
 onMounted(async () => {
   await menu.ensureLoaded()
@@ -31,7 +35,12 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main id="conteudo" tabindex="-1" class="page-shell cart-page">
+  <main
+    id="conteudo"
+    tabindex="-1"
+    class="page-shell cart-page"
+    :class="{ 'cart-page--has-mobile-cta': showMobileCta }"
+  >
     <RouterLink class="back-link" :to="{ name: 'menu' }">← Continuar comprando</RouterLink>
     <h1>Seu carrinho</h1>
 
@@ -83,14 +92,39 @@ onMounted(async () => {
           </p>
         </section>
 
-        <CartSummary :subtotal-cents="subtotalCents" :item-count="cart.count">
-          <template #action>
-            <BaseButton :disabled="lines.length === 0" @click="router.push({ name: 'checkout' })">
-              Continuar
-            </BaseButton>
-            <p class="cart-cta-note">O total é calculado no servidor no próximo passo.</p>
-          </template>
-        </CartSummary>
+        <div class="cart-summary-col">
+          <CartSummary :subtotal-cents="subtotalCents" :item-count="cart.count">
+            <template #action>
+              <BaseButton
+                :disabled="lines.length === 0"
+                data-testid="cart-continue"
+                @click="router.push({ name: 'checkout' })"
+              >
+                Continuar
+              </BaseButton>
+              <p class="cart-cta-note">O total é calculado no servidor no próximo passo.</p>
+            </template>
+          </CartSummary>
+        </div>
+      </div>
+
+      <div
+        v-if="!cart.isEmpty && !isLoading && menu.state !== 'error' && lines.length > 0"
+        class="cart-mobile-cta"
+        data-testid="cart-mobile-cta"
+      >
+        <div class="cart-mobile-cta__total">
+          <span class="cart-mobile-cta__label">Subtotal</span>
+          <PriceText class="cart-mobile-cta__value" :value-cents="subtotalCents" />
+        </div>
+        <BaseButton
+          class="cart-mobile-cta__button"
+          data-testid="cart-mobile-continue"
+          aria-label="Continuar para o checkout"
+          @click="router.push({ name: 'checkout' })"
+        >
+          Continuar
+        </BaseButton>
       </div>
     </template>
   </main>
@@ -200,10 +234,77 @@ onMounted(async () => {
   text-align: center;
 }
 
+.cart-page--has-mobile-cta {
+  padding-bottom: 96px;
+}
+
+.cart-page--has-mobile-cta .cart-summary-col :deep(.cart-summary__action) {
+  display: none;
+}
+
+.cart-mobile-cta {
+  position: fixed;
+  right: 0;
+  bottom: calc(72px + env(safe-area-inset-bottom));
+  left: 0;
+  z-index: 39;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--bg-border);
+  background: var(--bg-surface);
+}
+
+.cart-mobile-cta__total {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cart-mobile-cta__label {
+  color: var(--text-sub);
+  font-size: var(--font-size-caption);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cart-mobile-cta__value :deep(.price-text),
+.cart-mobile-cta__value {
+  color: var(--text-main);
+  font-size: var(--font-size-h1);
+  font-weight: 800;
+}
+
+.cart-mobile-cta__button {
+  min-width: 160px;
+}
+
+@media (min-width: 768px) {
+  .cart-page--has-mobile-cta {
+    padding-bottom: 0;
+  }
+
+  .cart-page--has-mobile-cta .cart-summary-col :deep(.cart-summary__action) {
+    display: grid;
+  }
+
+  .cart-mobile-cta {
+    display: none;
+  }
+}
+
 @media (min-width: 900px) {
   .cart-layout {
     grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
     gap: 24px;
+  }
+
+  .cart-summary-col {
+    position: sticky;
+    top: calc(80px + env(safe-area-inset-top));
   }
 }
 </style>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import AddonRow from '../components/AddonRow.vue'
 import BaseButton from '../components/BaseButton.vue'
@@ -26,6 +26,7 @@ const MAX_NOTE_LENGTH = 140
 const menu = useMenuStore()
 const cart = useCartStore()
 const route = useRoute()
+const router = useRouter()
 
 const slug = computed(() => (typeof route.params.slug === 'string' ? route.params.slug : ''))
 const product = computed(() => menu.findProductBySlug(slug.value))
@@ -44,6 +45,12 @@ const validationErrors = computed(() => validateOptionGroups(optionGroups.value,
 const hasValidationErrors = computed(() => Object.keys(validationErrors.value).length > 0)
 const isConfigurationValid = computed(
   () => product.value?.available === true && isOptionSelectionValid(optionGroups.value, selections),
+)
+const quantityInCart = computed(() =>
+  cart.items.reduce(
+    (total, item) => (item.productId === product.value?.id ? total + item.quantity : total),
+    0,
+  ),
 )
 
 const totalCents = computed(() => {
@@ -242,6 +249,14 @@ onMounted(() => {
             Não foi possível adicionar este item. Confira as opções e tente novamente.
           </p>
 
+          <p v-if="quantityInCart > 0 && !added" class="cart-quantity-hint" role="status">
+            Você já tem {{ quantityInCart }}
+            {{ quantityInCart === 1 ? 'item deste produto' : 'itens deste produto' }} no carrinho.
+            <RouterLink class="cart-quantity-hint__link" :to="{ name: 'cart' }">
+              Ver carrinho
+            </RouterLink>
+          </p>
+
           <p v-if="added" class="config-success" role="status">
             Adicionado ao carrinho.
             <RouterLink class="config-success__link" :to="{ name: 'cart' }">
@@ -249,14 +264,31 @@ onMounted(() => {
             </RouterLink>
           </p>
 
-          <div class="product-action">
+          <div class="product-action" :class="{ 'product-action--added': added }">
             <div class="product-action__total">
               <span class="product-action__label">Total estimado</span>
               <PriceText :value-cents="totalCents" />
             </div>
-            <BaseButton type="submit" :disabled="!product.available">
-              Adicionar ao carrinho
-            </BaseButton>
+            <p v-if="added" class="product-action__added">
+              <span class="product-action__added-icon" aria-hidden="true">✓</span>
+              Adicionado ao carrinho
+            </p>
+            <div class="product-action__buttons">
+              <BaseButton
+                v-if="added"
+                variant="secondary"
+                type="button"
+                @click="router.push({ name: 'menu' })"
+              >
+                Adicionar mais itens
+              </BaseButton>
+              <BaseButton v-if="added" type="button" @click="router.push({ name: 'cart' })">
+                Ver carrinho
+              </BaseButton>
+              <BaseButton v-else type="submit" :disabled="!product.available">
+                Adicionar ao carrinho
+              </BaseButton>
+            </div>
           </div>
 
           <p class="server-note">
@@ -452,7 +484,8 @@ onMounted(() => {
 }
 
 .form-error,
-.config-success {
+.config-success,
+.cart-quantity-hint {
   margin: 0;
   padding: 12px 14px;
   border-radius: 12px;
@@ -464,6 +497,22 @@ onMounted(() => {
 .form-error {
   border: 1px solid var(--status-error);
   color: var(--status-error);
+}
+
+.cart-quantity-hint {
+  border: 1px solid var(--bg-border);
+  color: var(--text-main);
+  background: var(--bg-input);
+}
+
+.cart-quantity-hint__link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  margin-left: 8px;
+  color: var(--brand-primary);
+  font-weight: 800;
+  text-decoration: none;
 }
 
 .config-success {
@@ -506,6 +555,44 @@ onMounted(() => {
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+.product-action__added {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--status-open);
+  border-radius: 12px;
+  background: var(--bg-surface);
+  color: var(--status-open);
+  font-size: var(--font-size-caption);
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.product-action__added-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--status-open);
+  color: var(--bg-primary);
+  font-size: 14px;
+  font-weight: 800;
+  flex: 0 0 auto;
+}
+
+.product-action__buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.product-action__buttons > .base-button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 .product-action .base-button {
@@ -552,9 +639,20 @@ onMounted(() => {
     border-top: 0;
     background: transparent;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
+  }
+
+  .product-action__added {
+    display: none;
+  }
+
+  .product-action__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
   }
 
   .product-action .base-button {

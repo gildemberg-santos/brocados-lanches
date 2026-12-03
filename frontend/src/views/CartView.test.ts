@@ -193,4 +193,36 @@ describe('CartView', () => {
 
     expect(router.currentRoute.value.name).toBe('checkout')
   })
+
+  it('shows a sticky mobile checkout bar with subtotal when cart has items', async () => {
+    const { wrapper } = await mountCart({ seed: true })
+
+    const mobileCta = wrapper.get('[data-testid="cart-mobile-cta"]')
+    expect(mobileCta.text()).toContain('Subtotal')
+    expect(mobileCta.text()).toContain('23,00')
+    expect(mobileCta.get('[data-testid="cart-mobile-continue"]').attributes('aria-label')).toBe(
+      'Continuar para o checkout',
+    )
+  })
+
+  it('navigates to checkout from the mobile sticky CTA', async () => {
+    const { wrapper, router } = await mountCart({ seed: true })
+
+    await wrapper.get('[data-testid="cart-mobile-continue"]').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('checkout')
+  })
+
+  it('hides the mobile checkout bar when the cart is empty', async () => {
+    const { wrapper } = await mountCart({ menu: makeMenu() })
+
+    expect(wrapper.find('[data-testid="cart-mobile-cta"]').exists()).toBe(false)
+  })
+
+  it('hides the mobile checkout bar while the menu has an error', async () => {
+    const { wrapper } = await mountCart({ seed: true, menuError: true })
+
+    expect(wrapper.find('[data-testid="cart-mobile-cta"]').exists()).toBe(false)
+  })
 })

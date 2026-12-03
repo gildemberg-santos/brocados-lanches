@@ -149,6 +149,30 @@ describe('ProductView', () => {
     expect(localStorage.getItem('brocados.cart')).not.toContain('3000')
   })
 
+  it('shows clear action bar feedback after adding and navigates to menu for more items', async () => {
+    mockedFetchMenu.mockResolvedValue(menu)
+
+    const { wrapper, router } = await mountProduct()
+    await flushPromises()
+
+    await wrapper.findAll('input[type="radio"]')[0].setValue()
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    const actionBar = wrapper.get('.product-action')
+    expect(actionBar.text()).toContain('Adicionado ao carrinho')
+    expect(actionBar.text()).toContain('Adicionar mais itens')
+    expect(actionBar.text()).toContain('Ver carrinho')
+
+    await actionBar
+      .findAll('button')
+      .find((button) => button.text() === 'Adicionar mais itens')!
+      .trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('menu')
+  })
+
   it('merges repeated configurations into the same cart line', async () => {
     mockedFetchMenu.mockResolvedValue(menu)
 
