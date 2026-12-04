@@ -67,7 +67,6 @@ func TestBuildWhatsAppURLIncludesFrozenOrderDetails(t *testing.T) {
 
 	for _, expected := range []string{
 		"*Pedido #1042* 🍔",
-		"*Itens* 🛒",
 		"• 2x Bacon Cheddar (Ao ponto, Bacon) — sem cebola",
 		"*Observação* 📝",
 		"Deixar na portaria",
@@ -103,21 +102,20 @@ func TestBuildOrderMessageLayout(t *testing.T) {
 		Payment:          domain.OrderPayment{Method: domain.PaymentMethodCard},
 	}
 
-	want := "*Pedido #20* 🍔\n\n" +
-		"*Itens* 🛒\n" +
-		"• 1x Combo 2 hambúrguer\n\n" +
-		"*Resumo* 💰\n" +
-		"Subtotal: R$ 54,99\n" +
-		"Taxa de entrega: R$ 6,00\n" +
-		"*Total: R$ 60,99*\n\n" +
-		"Pagamento: cartão na entrega\n\n" +
-		"*Cliente* 👤\n" +
+	want := "*Cliente* 👤\n" +
 		"Gildemberg Santos Gomes\n" +
 		"+55 (85) 99136-5507\n\n" +
 		"*Entrega* 📍\n" +
 		"Rua Manuel Alves da Cunha, 60\n" +
 		"Tabajarra, Aquiraz/CE\n" +
-		"CEP 61700-000\n"
+		"CEP 61700-000\n\n" +
+		"*Pedido #20* 🍔\n" +
+		"• 1x Combo 2 hambúrguer\n\n" +
+		"*Resumo* 💰\n" +
+		"Subtotal: R$ 54,99\n" +
+		"Taxa de entrega: R$ 6,00\n" +
+		"*Total: R$ 60,99*\n" +
+		"Pagamento: cartão na entrega\n"
 
 	if got := BuildOrderMessage(order); got != want {
 		t.Errorf("mensagem =\n%s\nwant\n%s", got, want)

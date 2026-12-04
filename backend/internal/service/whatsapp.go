@@ -3,6 +3,7 @@ package service
 import (
 	"fmt"
 	"net/url"
+	"strconv"
 	"strings"
 	"unicode"
 
@@ -27,9 +28,28 @@ func BuildWhatsAppURL(store domain.StoreSettings, order domain.Order) (string, e
 // WhatsApp e no corpo dos webhooks, sem depender de catálogo atual.
 func BuildOrderMessage(order domain.Order) string {
 	var message strings.Builder
-	fmt.Fprintf(&message, "*Pedido #%d* 🍔\n\n", order.Number)
 
-	message.WriteString("*Itens* 🛒\n")
+	fmt.Fprintf(&message, "*Cliente* 👤\n%s\n%s\n",
+		order.Customer.Name,
+		formatPhoneForMessage(order.Customer.Phone),
+	)
+
+	if order.Fulfillment == domain.FulfillmentDelivery && order.Address != nil {
+		fmt.Fprintf(&message, "\n*Entrega* 📍\n%s, %s\n", order.Address.Street, order.Address.Number)
+		if order.Address.Complement != "" {
+			fmt.Fprintf(&message, "Complemento: %s\n", order.Address.Complement)
+		}
+		fmt.Fprintf(&message, "%s, %s/%s\nCEP %s\n",
+			order.Address.District,
+			order.Address.City,
+			order.Address.State,
+			formatZipCode(order.Address.ZipCode),
+		)
+	} else {
+		fmt.Fprintf(&message, "\n*Retirada na loja* 🏪\n")
+	}
+
+	fmt.Fprintf(&message, "\n*Pedido #%d* 🍔\n", order.Number)
 	for _, item := range order.Items {
 		fmt.Fprintf(&message, "• %dx %s", item.Quantity, item.Name)
 		if len(item.Options) > 0 {
@@ -54,28 +74,12 @@ func BuildOrderMessage(order domain.Order) string {
 	fmt.Fprintf(&message, "\n*Resumo* 💰\n")
 	fmt.Fprintf(&message, "Subtotal: R$ %s\n", formatCents(order.SubtotalCents))
 	fmt.Fprintf(&message, "Taxa de entrega: R$ %s\n", formatCents(order.DeliveryFeeCents))
-	fmt.Fprintf(&message, "*Total: R$ %s*\n", formatCents(order.TotalCents))
-	fmt.Fprintf(&message, "\nPagamento: %s\n", paymentLabel(order.Payment))
-
-	fmt.Fprintf(&message, "\n*Cliente* 👤\n%s\n%s\n",
-		order.Customer.Name,
-		formatPhoneForMessage(order.Customer.Phone),
-	)
-
-	if order.Fulfillment == domain.FulfillmentDelivery && order.Address != nil {
-		fmt.Fprintf(&message, "\n*Entrega* 📍\n%s, %s\n", order.Address.Street, order.Address.Number)
-		if order.Address.Complement != "" {
-			fmt.Fprintf(&message, "Complemento: %s\n", order.Address.Complement)
-		}
-		fmt.Fprintf(&message, "%s, %s/%s\nCEP %s\n",
-			order.Address.District,
-			order.Address.City,
-			order.Address.State,
-			formatZipCode(order.Address.ZipCode),
-		)
-	} else {
-		fmt.Fprintf(&message, "\n*Retirada na loja* 🏪\n")
+	if order.CardFeeCents > 0 {
+		fmt.Fprintf(&message, "Taxa de cartão (%s): R$ %s\n", formatPercent(order.CardFeePercent), formatCents(order.CardFeeCents))
 	}
+	fmt.Fprintf(&message, "*Total: R$ %s*\n", formatCents(order.TotalCents))
+	fmt.Fprintf(&message, "Pagamento: %s\n", paymentLabel(order.Payment))
+
 	return message.String()
 }
 
@@ -119,6 +123,13 @@ func formatPhoneForMessage(value string) string {
 	default:
 		return value
 	}
+}
+
+func formatPercent(value float64) string {
+	s := strconv.FormatFloat(value, 'f', 2, 64)
+	s = strings.TrimRight(strings.TrimRight(s, "0"), ".")
+	s = strings.Replace(s, ".", ",", 1)
+	return s + "%"
 }
 
 func formatZipCode(value string) string {
