@@ -103,6 +103,10 @@ const canSubmit = computed(
     pixUnavailableMessage.value === '',
 )
 
+function formatCardFeePercent(value: number): string {
+  return new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 }).format(value) + '%'
+}
+
 function quoteSignature(): string {
   return JSON.stringify(buildQuoteRequest(cart.items, form.value))
 }
@@ -359,6 +363,14 @@ watch(
     scheduleQuote()
   },
   { deep: true },
+)
+
+watch(
+  () => form.value.paymentMethod,
+  () => {
+    quote.value = null
+    void requestQuote()
+  },
 )
 
 watch(
@@ -749,6 +761,10 @@ onUnmounted(() => {
           <div>
             <dt>Taxa de entrega</dt>
             <dd><PriceText :value-cents="quote?.deliveryFeeCents ?? 0" /></dd>
+          </div>
+          <div v-if="quote && (quote.cardFeeCents ?? 0) > 0" data-testid="card-fee-line">
+            <dt>Taxa de cartão ({{ formatCardFeePercent(quote.cardFeePercent ?? 0) }})</dt>
+            <dd><PriceText :value-cents="quote.cardFeeCents ?? 0" /></dd>
           </div>
           <div class="summary-totals__final">
             <dt>Total</dt>

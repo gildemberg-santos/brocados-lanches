@@ -372,7 +372,7 @@ describe('CheckoutView', () => {
 
     const submission = wrapper.get('form').trigger('submit')
     await flushPromises()
-    expect(mockedFetchOrderQuote).toHaveBeenCalledTimes(2)
+    expect(mockedFetchOrderQuote).toHaveBeenCalledTimes(3)
 
     await wrapper.get('input[name="fulfillment"][value="pickup"]').setValue(true)
     resolveQuote(quote)
@@ -435,7 +435,8 @@ describe('CheckoutView', () => {
     expect(
       (wrapper.get('input[name="paymentMethod"][value="pix"]').element as HTMLInputElement).checked,
     ).toBe(true)
-    expect(mockedFetchOrderQuote).toHaveBeenCalledTimes(1)
+    // A troca de forma de pagamento restaurada dispara recotação para aplicar/remover taxa de cartão.
+    expect(mockedFetchOrderQuote).toHaveBeenCalledTimes(2)
   })
 
   it('descarta uma zona salva que não está mais ativa', async () => {

@@ -76,8 +76,9 @@ func (s *AdminStoreService) Update(ctx context.Context, actorID string, patch do
 // alterou o kill switch, sem acumular dados desnecessários.
 func storeSnapshot(settings domain.StoreSettings) map[string]any {
 	return map[string]any{
-		"name":         settings.Name,
-		"isOpen":       settings.IsOpen,
-		"deliveryTime": settings.DeliveryTime,
+		"name":           settings.Name,
+		"isOpen":         settings.IsOpen,
+		"deliveryTime":   settings.DeliveryTime,
+		"cardFeePercent": settings.CardFeePercent,
 	}
 }

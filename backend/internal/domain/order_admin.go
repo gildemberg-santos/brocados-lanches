@@ -35,6 +35,7 @@ type AdminOrderListItem struct {
 	Items            []AdminOrderListItemLine
 	SubtotalCents    int64
 	DeliveryFeeCents int64
+	CardFeeCents     int64
 	TotalCents       int64
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
@@ -70,6 +71,7 @@ func NewAdminOrderListItem(order Order) AdminOrderListItem {
 		Items:            items,
 		SubtotalCents:    order.SubtotalCents,
 		DeliveryFeeCents: order.DeliveryFeeCents,
+		CardFeeCents:     order.CardFeeCents,
 		TotalCents:       order.TotalCents,
 		CreatedAt:        order.CreatedAt,
 		UpdatedAt:        order.UpdatedAt,

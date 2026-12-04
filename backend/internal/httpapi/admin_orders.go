@@ -34,6 +34,7 @@ type adminOrderListItemResponse struct {
 	Items            []adminOrderListItemLineResponse `json:"items"`
 	SubtotalCents    int64                            `json:"subtotalCents"`
 	DeliveryFeeCents int64                            `json:"deliveryFeeCents"`
+	CardFeeCents     int64                            `json:"cardFeeCents"`
 	TotalCents       int64                            `json:"totalCents"`
 	CreatedAt        string                           `json:"createdAt"`
 	UpdatedAt        string                           `json:"updatedAt"`
@@ -58,6 +59,8 @@ type adminOrderDetailResponse struct {
 	Items            []adminOrderItemResponse         `json:"items"`
 	SubtotalCents    int64                            `json:"subtotalCents"`
 	DeliveryFeeCents int64                            `json:"deliveryFeeCents"`
+	CardFeeCents     int64                            `json:"cardFeeCents"`
+	CardFeePercent   float64                          `json:"cardFeePercent"`
 	TotalCents       int64                            `json:"totalCents"`
 	Payment          adminOrderPaymentResponse        `json:"payment"`
 	Note             string                           `json:"note,omitempty"`
@@ -315,7 +318,8 @@ func newAdminOrderListItemResponse(item domain.AdminOrderListItem) adminOrderLis
 		CustomerName: item.CustomerName, Phone: item.Phone,
 		ItemCount: item.ItemCount, Items: items,
 		SubtotalCents: item.SubtotalCents, DeliveryFeeCents: item.DeliveryFeeCents,
-		TotalCents: item.TotalCents,
+		CardFeeCents: item.CardFeeCents,
+		TotalCents:   item.TotalCents,
 		CreatedAt:  formatAdminTime(item.CreatedAt), UpdatedAt: formatAdminTime(item.UpdatedAt),
 	}
 }
@@ -350,6 +354,7 @@ func newAdminOrderDetailResponse(order domain.Order) adminOrderDetailResponse {
 		Customer:      adminOrderCustomerResponse{Name: order.Customer.Name, Phone: order.Customer.Phone},
 		Items:         items,
 		SubtotalCents: order.SubtotalCents, DeliveryFeeCents: order.DeliveryFeeCents,
+		CardFeeCents: order.CardFeeCents, CardFeePercent: order.CardFeePercent,
 		TotalCents: order.TotalCents,
 		Payment:    adminOrderPaymentResponse{Method: order.Payment.Method, ChangeForCents: order.Payment.ChangeForCents},
 		Note:       order.Note, StatusHistory: history,

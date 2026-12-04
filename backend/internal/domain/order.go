@@ -31,9 +31,10 @@ const (
 // QuoteRequest contém apenas identificadores e escolhas. Preço, taxa, total,
 // disponibilidade e status nunca vêm do cliente.
 type QuoteRequest struct {
-	Items       []QuoteItem `json:"items"`
-	Fulfillment Fulfillment `json:"fulfillment"`
-	ZoneID      string      `json:"zoneId,omitempty"`
+	Items         []QuoteItem `json:"items"`
+	Fulfillment   Fulfillment `json:"fulfillment"`
+	ZoneID        string      `json:"zoneId,omitempty"`
+	PaymentMethod string      `json:"paymentMethod,omitempty"`
 }
 
 // QuoteItem é um item enviado pelo carrinho. AddonIDs e Note são opcionais
@@ -50,6 +51,8 @@ type QuoteItem struct {
 type Quote struct {
 	SubtotalCents    int64
 	DeliveryFeeCents int64
+	CardFeeCents     int64
+	CardFeePercent   float64
 	TotalCents       int64
 	Currency         string
 	Zone             *OrderZone
@@ -101,6 +104,12 @@ func (r QuoteRequest) Validate() error {
 		if err := item.Validate(); err != nil {
 			return prefixValidationError(fmt.Sprintf("items[%d]", index), err)
 		}
+	}
+
+	switch r.PaymentMethod {
+	case "", PaymentMethodCash, PaymentMethodCard, PaymentMethodPix:
+	default:
+		return invalid("paymentMethod", CodeInvalid, "must be cash, card or pix")
 	}
 
 	switch r.Fulfillment {
@@ -233,7 +242,23 @@ func BuildQuote(request QuoteRequest, catalog QuoteCatalog) (Quote, error) {
 	}
 
 	quote.DeliveryFeeCents = deliveryFeeCents
-	totalCents, err := addCents(quote.SubtotalCents, deliveryFeeCents)
+	totalBeforeCardFee, err := addCents(quote.SubtotalCents, deliveryFeeCents)
+	if err != nil {
+		return Quote{}, err
+	}
+
+	cardFeeCents := int64(0)
+	cardFeePercent := catalog.Store.CardFeePercent
+	if request.PaymentMethod == PaymentMethodCard && cardFeePercent > 0 {
+		cardFeeCents = int64(math.Round(float64(totalBeforeCardFee) * cardFeePercent / 100))
+		if cardFeeCents < 0 {
+			cardFeeCents = 0
+		}
+		quote.CardFeePercent = cardFeePercent
+	}
+	quote.CardFeeCents = cardFeeCents
+
+	totalCents, err := addCents(totalBeforeCardFee, cardFeeCents)
 	if err != nil {
 		return Quote{}, err
 	}

@@ -191,19 +191,21 @@ func (p DeliveryZonePatch) Apply(current DeliveryZone) DeliveryZone {
 
 // StoreSettingsPatch descreve uma atualização parcial da configuração da loja.
 type StoreSettingsPatch struct {
-	Name         *string
-	IsOpen       *bool
-	OpeningHours *[]OpeningHours
-	DeliveryTime *string
-	WhatsApp     *string
-	Instagram    *string
-	Address      *string
+	Name           *string
+	IsOpen         *bool
+	OpeningHours   *[]OpeningHours
+	DeliveryTime   *string
+	WhatsApp       *string
+	Instagram      *string
+	Address        *string
+	CardFeePercent *float64
 }
 
 // Empty informa se nenhum campo foi enviado.
 func (p StoreSettingsPatch) Empty() bool {
 	return p.Name == nil && p.IsOpen == nil && p.OpeningHours == nil &&
-		p.DeliveryTime == nil && p.WhatsApp == nil && p.Instagram == nil && p.Address == nil
+		p.DeliveryTime == nil && p.WhatsApp == nil && p.Instagram == nil && p.Address == nil &&
+		p.CardFeePercent == nil
 }
 
 // Apply devolve a configuração com os campos enviados substituídos.
@@ -217,6 +219,7 @@ func (p StoreSettingsPatch) Apply(current StoreSettings) StoreSettings {
 	applyString(p.WhatsApp, &current.WhatsApp)
 	applyString(p.Instagram, &current.Instagram)
 	applyString(p.Address, &current.Address)
+	applyFloat64(p.CardFeePercent, &current.CardFeePercent)
 	return current
 }
 
@@ -239,6 +242,12 @@ func applyInt(value *int, target *int) {
 }
 
 func applyInt64(value *int64, target *int64) {
+	if value != nil {
+		*target = *value
+	}
+}
+
+func applyFloat64(value *float64, target *float64) {
 	if value != nil {
 		*target = *value
 	}

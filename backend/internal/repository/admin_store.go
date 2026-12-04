@@ -27,6 +27,7 @@ func (r *CatalogRepository) AdminUpdateStoreSettings(ctx context.Context, settin
 				{Key: "whatsapp", Value: document.WhatsApp},
 				{Key: "instagram", Value: document.Instagram},
 				{Key: "address", Value: document.Address},
+				{Key: "cardFeePercent", Value: document.CardFeePercent},
 				{Key: "updatedAt", Value: document.UpdatedAt.UTC()},
 			}},
 			{Key: "$setOnInsert", Value: bson.D{{Key: "createdAt", Value: document.UpdatedAt.UTC()}}},
@@ -130,14 +131,15 @@ func (r *CatalogRepository) withStoreSettingsTransaction(ctx context.Context, wr
 
 func newStoreSettingsDocument(settings domain.StoreSettings) storeSettingsDocument {
 	document := storeSettingsDocument{
-		ID:           domain.StoreSettingsID,
-		Name:         settings.Name,
-		IsOpen:       settings.IsOpen,
-		OpeningHours: make([]openingHoursDocument, 0, len(settings.OpeningHours)),
-		DeliveryTime: settings.DeliveryTime,
-		WhatsApp:     settings.WhatsApp,
-		Instagram:    settings.Instagram,
-		Address:      settings.Address,
+		ID:             domain.StoreSettingsID,
+		Name:           settings.Name,
+		IsOpen:         settings.IsOpen,
+		OpeningHours:   make([]openingHoursDocument, 0, len(settings.OpeningHours)),
+		DeliveryTime:   settings.DeliveryTime,
+		WhatsApp:       settings.WhatsApp,
+		Instagram:      settings.Instagram,
+		Address:        settings.Address,
+		CardFeePercent: settings.CardFeePercent,
 		Webhook: webhookSettingsDocument{
 			URL:       settings.Webhook.URL,
 			Active:    settings.Webhook.Active,

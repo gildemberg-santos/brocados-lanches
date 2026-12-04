@@ -12,6 +12,7 @@ export interface OrderQuoteRequest {
   }>
   fulfillment: Fulfillment
   zoneId?: string
+  paymentMethod?: PaymentMethod
 }
 
 export interface OrderQuoteLine {
@@ -27,6 +28,8 @@ export interface OrderQuoteLine {
 export interface OrderQuote {
   subtotalCents: number
   deliveryFeeCents: number
+  cardFeeCents?: number
+  cardFeePercent?: number
   totalCents: number
   currency: string
   items: OrderQuoteLine[]
@@ -85,6 +88,8 @@ export interface CreatedOrder {
   fulfillment: Fulfillment
   subtotalCents: number
   deliveryFeeCents: number
+  cardFeeCents?: number
+  cardFeePercent?: number
   totalCents: number
   createdAt: string
   whatsappUrl: string
@@ -101,6 +106,8 @@ export interface TrackedOrder {
   items: Array<{ name: string; quantity: number }>
   subtotalCents: number
   deliveryFeeCents: number
+  cardFeeCents?: number
+  cardFeePercent?: number
   totalCents: number
   createdAt: string
   updatedAt: string
@@ -135,6 +142,7 @@ export interface AdminOrderListItem {
   items: AdminOrderListItemLine[]
   subtotalCents: number
   deliveryFeeCents: number
+  cardFeeCents?: number
   totalCents: number
   createdAt: string
   updatedAt: string
@@ -202,6 +210,8 @@ export interface AdminOrderDetail {
   items: AdminOrderItem[]
   subtotalCents: number
   deliveryFeeCents: number
+  cardFeeCents?: number
+  cardFeePercent?: number
   totalCents: number
   payment: {
     method: PaymentMethod

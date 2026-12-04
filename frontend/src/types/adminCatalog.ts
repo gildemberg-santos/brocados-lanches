@@ -92,6 +92,7 @@ export interface AdminStoreSettings {
   whatsapp: string
   instagram: string
   address: string
+  cardFeePercent?: number
   createdAt: string
   updatedAt: string
 }

@@ -2,6 +2,7 @@ package domain
 
 import (
 	"fmt"
+	"math"
 	"regexp"
 	"strings"
 	"time"
@@ -28,17 +29,18 @@ const StoreSettingsID = "main"
 // StoreSettings é a configuração operacional da loja. O campo IsOpen é o kill
 // switch manual; OpeningHours complementa a decisão quando há horários cadastrados.
 type StoreSettings struct {
-	Name         string
-	IsOpen       bool
-	OpeningHours []OpeningHours
-	DeliveryTime string
-	WhatsApp     string
-	Instagram    string
-	Address      string
-	Webhook      WebhookSettings
-	Pix          PixSettings
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
+	Name           string
+	IsOpen         bool
+	OpeningHours   []OpeningHours
+	DeliveryTime   string
+	WhatsApp       string
+	Instagram      string
+	Address        string
+	CardFeePercent float64
+	Webhook        WebhookSettings
+	Pix            PixSettings
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
 }
 
 // OpeningHours descreve um dia da semana. Dia sem configuração é considerado
@@ -82,7 +84,21 @@ func (s StoreSettings) Validate() error {
 	if err := s.Pix.Validate(); err != nil {
 		return err
 	}
+	if err := validateCardFeePercent(s.CardFeePercent); err != nil {
+		return err
+	}
 	return validateOpeningHours(s.OpeningHours)
+}
+
+func validateCardFeePercent(value float64) error {
+	if math.IsNaN(value) || math.IsInf(value, 0) || value < 0 || value > 100 {
+		return invalid("cardFeePercent", CodeOutOfRange, "must be between 0 and 100")
+	}
+	// Limita a 2 casas decimais para evitar representação ambígua.
+	if math.Round(value*100) != value*100 {
+		return invalid("cardFeePercent", CodeInvalid, "must have at most 2 decimal places")
+	}
+	return nil
 }
 
 func validateWhatsApp(field, value string) error {

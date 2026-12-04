@@ -212,9 +212,10 @@ func (s *OrderService) loadCatalog(ctx context.Context) (domain.QuoteCatalog, er
 
 func quoteFromOrderRequest(request domain.OrderRequest) domain.QuoteRequest {
 	return domain.QuoteRequest{
-		Items:       request.Items,
-		Fulfillment: request.Fulfillment,
-		ZoneID:      request.ZoneID,
+		Items:         request.Items,
+		Fulfillment:   request.Fulfillment,
+		ZoneID:        request.ZoneID,
+		PaymentMethod: request.Payment.Method,
 	}
 }
 

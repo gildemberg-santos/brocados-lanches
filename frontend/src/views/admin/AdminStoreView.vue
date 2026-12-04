@@ -44,6 +44,7 @@ const form = ref<AdminStoreInput>({
   whatsapp: '',
   instagram: '',
   address: '',
+  cardFeePercent: 0,
 })
 
 watch(
@@ -67,6 +68,7 @@ watch(
       whatsapp: settings.whatsapp,
       instagram: settings.instagram,
       address: settings.address,
+      cardFeePercent: settings.cardFeePercent ?? 0,
     }
   },
   { immediate: true },
@@ -93,11 +95,17 @@ function formatNextOpening(value: string): string {
 }
 
 async function submit(): Promise<void> {
-  errors.value = validateStoreInput(form.value)
+  const rawFee: unknown = form.value.cardFeePercent
+  const cardFeePercent = rawFee === undefined || rawFee === null || rawFee === '' ? 0 : Number(rawFee)
+  const payload: AdminStoreInput = {
+    ...form.value,
+    cardFeePercent,
+  }
+  errors.value = validateStoreInput(payload)
   if (Object.keys(errors.value).length > 0) {
     return
   }
-  if (await store.save({ ...form.value })) {
+  if (await store.save(payload)) {
     await statusStore.refresh()
   }
 }
@@ -203,6 +211,30 @@ onMounted(() => {
             role="alert"
           >
             {{ errorFor('deliveryTime') }}
+          </p>
+        </div>
+
+        <div class="store-form__field">
+          <label for="store-card-fee">Taxa do cartão (%)</label>
+          <input
+            id="store-card-fee"
+            v-model.number="form.cardFeePercent"
+            type="number"
+            min="0"
+            max="100"
+            step="0.01"
+            inputmode="decimal"
+            placeholder="0"
+            v-bind="errorAttrs('cardFeePercent')"
+          />
+          <p class="store-form__hint">Aplicada apenas quando o cliente pagar com cartão. Use 0 para desativar.</p>
+          <p
+            v-if="errorFor('cardFeePercent')"
+            :id="errorId('cardFeePercent')"
+            class="store-form__error"
+            role="alert"
+          >
+            {{ errorFor('cardFeePercent') }}
           </p>
         </div>
 

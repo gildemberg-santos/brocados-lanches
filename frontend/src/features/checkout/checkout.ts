@@ -132,6 +132,7 @@ export function buildQuoteRequest(items: CartItem[], form: CheckoutForm): OrderQ
     })),
     fulfillment: form.fulfillment,
     zoneId: form.fulfillment === 'delivery' ? form.zoneId : undefined,
+    paymentMethod: form.paymentMethod,
   }
 }
 

@@ -39,6 +39,8 @@ type quoteEnvelope struct {
 type quoteData struct {
 	SubtotalCents    int64           `json:"subtotalCents"`
 	DeliveryFeeCents int64           `json:"deliveryFeeCents"`
+	CardFeeCents     int64           `json:"cardFeeCents"`
+	CardFeePercent   float64         `json:"cardFeePercent"`
 	TotalCents       int64           `json:"totalCents"`
 	Currency         string          `json:"currency"`
 	Items            []quoteLineData `json:"items"`
@@ -65,16 +67,18 @@ type orderEnvelope struct {
 }
 
 type orderData struct {
-	OrderNumber      int64  `json:"orderNumber"`
-	PublicID         string `json:"publicId"`
-	Status           string `json:"status"`
-	Fulfillment      string `json:"fulfillment"`
-	SubtotalCents    int64  `json:"subtotalCents"`
-	DeliveryFeeCents int64  `json:"deliveryFeeCents"`
-	TotalCents       int64  `json:"totalCents"`
-	CreatedAt        string `json:"createdAt"`
-	WhatsAppURL      string `json:"whatsappUrl"`
-	AccessToken      string `json:"accessToken"`
+	OrderNumber      int64   `json:"orderNumber"`
+	PublicID         string  `json:"publicId"`
+	Status           string  `json:"status"`
+	Fulfillment      string  `json:"fulfillment"`
+	SubtotalCents    int64   `json:"subtotalCents"`
+	DeliveryFeeCents int64   `json:"deliveryFeeCents"`
+	CardFeeCents     int64   `json:"cardFeeCents"`
+	CardFeePercent   float64 `json:"cardFeePercent"`
+	TotalCents       int64   `json:"totalCents"`
+	CreatedAt        string  `json:"createdAt"`
+	WhatsAppURL      string  `json:"whatsappUrl"`
+	AccessToken      string  `json:"accessToken"`
 }
 
 type trackingEnvelope struct {
@@ -90,6 +94,8 @@ type trackingData struct {
 	Items            []trackingItemData `json:"items"`
 	SubtotalCents    int64              `json:"subtotalCents"`
 	DeliveryFeeCents int64              `json:"deliveryFeeCents"`
+	CardFeeCents     int64              `json:"cardFeeCents"`
+	CardFeePercent   float64            `json:"cardFeePercent"`
 	TotalCents       int64              `json:"totalCents"`
 	CreatedAt        string             `json:"createdAt"`
 	UpdatedAt        string             `json:"updatedAt"`
@@ -153,6 +159,8 @@ func newQuoteData(quote domain.Quote) quoteData {
 	data := quoteData{
 		SubtotalCents:    quote.SubtotalCents,
 		DeliveryFeeCents: quote.DeliveryFeeCents,
+		CardFeeCents:     quote.CardFeeCents,
+		CardFeePercent:   quote.CardFeePercent,
 		TotalCents:       quote.TotalCents,
 		Currency:         quote.Currency,
 		Items:            make([]quoteLineData, 0, len(quote.Items)),
@@ -393,6 +401,8 @@ func newOrderData(order domain.Order, whatsappURL string) orderData {
 		Fulfillment:      string(order.Fulfillment),
 		SubtotalCents:    order.SubtotalCents,
 		DeliveryFeeCents: order.DeliveryFeeCents,
+		CardFeeCents:     order.CardFeeCents,
+		CardFeePercent:   order.CardFeePercent,
 		TotalCents:       order.TotalCents,
 		CreatedAt:        order.CreatedAt.UTC().Format(time.RFC3339),
 		WhatsAppURL:      whatsappURL,
@@ -414,6 +424,8 @@ func newTrackingData(order domain.Order, estimatedTime string) trackingData {
 		Items:            items,
 		SubtotalCents:    order.SubtotalCents,
 		DeliveryFeeCents: order.DeliveryFeeCents,
+		CardFeeCents:     order.CardFeeCents,
+		CardFeePercent:   order.CardFeePercent,
 		TotalCents:       order.TotalCents,
 		CreatedAt:        order.CreatedAt.UTC().Format(time.RFC3339),
 		UpdatedAt:        order.UpdatedAt.UTC().Format(time.RFC3339),

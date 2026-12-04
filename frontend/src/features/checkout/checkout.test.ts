@@ -42,6 +42,7 @@ describe('checkout', () => {
       ],
       fulfillment: 'delivery',
       zoneId: 'zona-1',
+      paymentMethod: 'cash',
     })
   })
 

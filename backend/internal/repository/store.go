@@ -34,18 +34,19 @@ type pixSettingsDocument struct {
 }
 
 type storeSettingsDocument struct {
-	ID           string                  `bson:"_id"`
-	Name         string                  `bson:"name"`
-	IsOpen       bool                    `bson:"isOpen"`
-	OpeningHours []openingHoursDocument  `bson:"openingHours"`
-	DeliveryTime string                  `bson:"deliveryTime"`
-	WhatsApp     string                  `bson:"whatsapp"`
-	Instagram    string                  `bson:"instagram"`
-	Address      string                  `bson:"address"`
-	Webhook      webhookSettingsDocument `bson:"webhook,omitempty"`
-	Pix          pixSettingsDocument     `bson:"pix,omitempty"`
-	CreatedAt    time.Time               `bson:"createdAt"`
-	UpdatedAt    time.Time               `bson:"updatedAt"`
+	ID             string                  `bson:"_id"`
+	Name           string                  `bson:"name"`
+	IsOpen         bool                    `bson:"isOpen"`
+	OpeningHours   []openingHoursDocument  `bson:"openingHours"`
+	DeliveryTime   string                  `bson:"deliveryTime"`
+	WhatsApp       string                  `bson:"whatsapp"`
+	Instagram      string                  `bson:"instagram"`
+	Address        string                  `bson:"address"`
+	CardFeePercent float64                 `bson:"cardFeePercent,omitempty"`
+	Webhook        webhookSettingsDocument `bson:"webhook,omitempty"`
+	Pix            pixSettingsDocument     `bson:"pix,omitempty"`
+	CreatedAt      time.Time               `bson:"createdAt"`
+	UpdatedAt      time.Time               `bson:"updatedAt"`
 }
 
 type openingHoursDocument struct {
@@ -67,7 +68,8 @@ func (d storeSettingsDocument) toDomain() domain.StoreSettings {
 		DeliveryTime: d.DeliveryTime,
 		WhatsApp:     d.WhatsApp,
 		Instagram:    d.Instagram,
-		Address:      d.Address,
+		Address:        d.Address,
+		CardFeePercent: d.CardFeePercent,
 		Webhook: domain.WebhookSettings{
 			URL:       d.Webhook.URL,
 			Active:    d.Webhook.Active,

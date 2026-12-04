@@ -101,6 +101,8 @@ type Order struct {
 	Items            []OrderItem
 	SubtotalCents    int64
 	DeliveryFeeCents int64
+	CardFeeCents     int64
+	CardFeePercent   float64
 	TotalCents       int64
 	Payment          OrderPayment
 	Note             string
@@ -273,6 +275,8 @@ func NewOrder(request OrderRequest, quote Quote, zone *OrderZone, id string, num
 		Items:            items,
 		SubtotalCents:    quote.SubtotalCents,
 		DeliveryFeeCents: quote.DeliveryFeeCents,
+		CardFeeCents:     quote.CardFeeCents,
+		CardFeePercent:   quote.CardFeePercent,
 		TotalCents:       quote.TotalCents,
 		Payment:          request.Payment,
 		Note:             request.Note,

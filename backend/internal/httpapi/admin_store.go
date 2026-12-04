@@ -15,13 +15,14 @@ type AdminStoreService interface {
 }
 
 type adminStoreRequest struct {
-	Name         *string                   `json:"name"`
-	IsOpen       *bool                     `json:"isOpen"`
-	OpeningHours *[]adminOpeningHoursInput `json:"openingHours"`
-	DeliveryTime *string                   `json:"deliveryTime"`
-	WhatsApp     *string                   `json:"whatsapp"`
-	Instagram    *string                   `json:"instagram"`
-	Address      *string                   `json:"address"`
+	Name           *string                   `json:"name"`
+	IsOpen         *bool                     `json:"isOpen"`
+	OpeningHours   *[]adminOpeningHoursInput `json:"openingHours"`
+	DeliveryTime   *string                   `json:"deliveryTime"`
+	WhatsApp       *string                   `json:"whatsapp"`
+	Instagram      *string                   `json:"instagram"`
+	Address        *string                   `json:"address"`
+	CardFeePercent *float64                  `json:"cardFeePercent"`
 }
 
 type adminOpeningHoursInput struct {
@@ -36,15 +37,16 @@ type adminOpeningIntervalInput struct {
 }
 
 type adminStoreResponse struct {
-	Name         string                      `json:"name"`
-	IsOpen       bool                        `json:"isOpen"`
-	OpeningHours []adminOpeningHoursResponse `json:"openingHours"`
-	DeliveryTime string                      `json:"deliveryTime"`
-	WhatsApp     string                      `json:"whatsapp"`
-	Instagram    string                      `json:"instagram"`
-	Address      string                      `json:"address"`
-	CreatedAt    string                      `json:"createdAt"`
-	UpdatedAt    string                      `json:"updatedAt"`
+	Name           string                      `json:"name"`
+	IsOpen         bool                        `json:"isOpen"`
+	OpeningHours   []adminOpeningHoursResponse `json:"openingHours"`
+	DeliveryTime   string                      `json:"deliveryTime"`
+	WhatsApp       string                      `json:"whatsapp"`
+	Instagram      string                      `json:"instagram"`
+	Address        string                      `json:"address"`
+	CardFeePercent float64                     `json:"cardFeePercent"`
+	CreatedAt      string                      `json:"createdAt"`
+	UpdatedAt      string                      `json:"updatedAt"`
 }
 
 type adminOpeningHoursResponse struct {
@@ -115,6 +117,7 @@ func (r adminStoreRequest) patch() domain.StoreSettingsPatch {
 		Name: r.Name, IsOpen: r.IsOpen, OpeningHours: hours,
 		DeliveryTime: r.DeliveryTime, WhatsApp: r.WhatsApp,
 		Instagram: r.Instagram, Address: r.Address,
+		CardFeePercent: r.CardFeePercent,
 	}
 }
 
@@ -131,6 +134,7 @@ func newAdminStoreResponse(settings domain.StoreSettings) adminStoreResponse {
 		Name: settings.Name, IsOpen: settings.IsOpen, OpeningHours: days,
 		DeliveryTime: settings.DeliveryTime, WhatsApp: settings.WhatsApp,
 		Instagram: settings.Instagram, Address: settings.Address,
+		CardFeePercent: settings.CardFeePercent,
 		CreatedAt: formatAdminTime(settings.CreatedAt), UpdatedAt: formatAdminTime(settings.UpdatedAt),
 	}
 }

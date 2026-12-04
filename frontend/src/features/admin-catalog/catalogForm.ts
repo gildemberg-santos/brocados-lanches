@@ -218,6 +218,13 @@ export function validateStoreInput(input: AdminStoreInput): FieldErrors {
   if (!input.address.trim()) {
     errors.address = 'Informe o endereço da loja.'
   }
+  const rawCardFee: unknown = input.cardFeePercent
+  const cardFee = rawCardFee === undefined || rawCardFee === null || rawCardFee === '' ? 0 : Number(rawCardFee)
+  if (!Number.isFinite(cardFee) || cardFee < 0 || cardFee > 100) {
+    errors.cardFeePercent = 'Informe uma porcentagem entre 0 e 100.'
+  } else if (Math.round(cardFee * 100) !== cardFee * 100) {
+    errors.cardFeePercent = 'Use no máximo 2 casas decimais.'
+  }
 
   input.openingHours.forEach((hour, dayIndex) => {
     if (hour.closed) {

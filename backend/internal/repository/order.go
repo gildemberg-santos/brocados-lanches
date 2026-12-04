@@ -33,6 +33,8 @@ type orderDocument struct {
 	Items            []orderItemDocument    `bson:"items"`
 	SubtotalCents    int64                  `bson:"subtotalCents"`
 	DeliveryFeeCents int64                  `bson:"deliveryFeeCents"`
+	CardFeeCents     int64                  `bson:"cardFeeCents,omitempty"`
+	CardFeePercent   float64                `bson:"cardFeePercent,omitempty"`
 	TotalCents       int64                  `bson:"totalCents"`
 	Payment          paymentDocument        `bson:"payment"`
 	Note             string                 `bson:"note,omitempty"`
@@ -348,6 +350,8 @@ func newOrderDocument(order domain.Order, number int64) (orderDocument, error) {
 		Items:            make([]orderItemDocument, 0, len(order.Items)),
 		SubtotalCents:    order.SubtotalCents,
 		DeliveryFeeCents: order.DeliveryFeeCents,
+		CardFeeCents:     order.CardFeeCents,
+		CardFeePercent:   order.CardFeePercent,
 		TotalCents:       order.TotalCents,
 		Payment: paymentDocument{
 			Method:         order.Payment.Method,
@@ -440,6 +444,8 @@ func (d orderDocument) toDomain() domain.Order {
 		Items:            make([]domain.OrderItem, 0, len(d.Items)),
 		SubtotalCents:    d.SubtotalCents,
 		DeliveryFeeCents: d.DeliveryFeeCents,
+		CardFeeCents:     d.CardFeeCents,
+		CardFeePercent:   d.CardFeePercent,
 		TotalCents:       d.TotalCents,
 		Payment: domain.OrderPayment{
 			Method:         d.Payment.Method,

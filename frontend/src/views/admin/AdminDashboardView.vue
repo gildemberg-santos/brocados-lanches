@@ -232,6 +232,7 @@ async function toggleKillSwitch(): Promise<void> {
     whatsapp: settings.whatsapp,
     instagram: settings.instagram,
     address: settings.address,
+    cardFeePercent: settings.cardFeePercent ?? 0,
   }
   if (await settingsStore.save(input)) {
     pendingKillSwitch.value = false
