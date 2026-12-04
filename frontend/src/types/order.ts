@@ -68,7 +68,10 @@ export interface CustomerProfileLookupResponse {
   profile?: CustomerProfileLookup
 }
 
-export interface CreateOrderRequest extends OrderQuoteRequest {
+export interface CreateOrderRequest {
+  items: OrderQuoteRequest['items']
+  fulfillment: Fulfillment
+  zoneId?: string
   customer: OrderCustomer
   address?: OrderAddress
   payment: {

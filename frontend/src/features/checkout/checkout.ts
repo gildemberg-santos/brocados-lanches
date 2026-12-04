@@ -142,7 +142,15 @@ export function buildCreateOrderRequest(
   quotedTotalCents: number,
 ): CreateOrderRequest {
   const request: CreateOrderRequest = {
-    ...buildQuoteRequest(items, form),
+    items: items.map((item) => ({
+      productId: item.productId,
+      quantity: item.quantity,
+      optionIds: [...item.optionIds],
+      addonIds: [...item.addonIds],
+      note: item.note,
+    })),
+    fulfillment: form.fulfillment,
+    zoneId: form.fulfillment === 'delivery' ? form.zoneId : undefined,
     expectedTotalCents: quotedTotalCents,
     customer: {
       name: (form.customerName ?? '').trim(),

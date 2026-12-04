@@ -106,6 +106,7 @@ describe('checkout', () => {
     expect(request.payment).toEqual({ method: 'cash', changeForCents: 10000 })
     expect(request.expectedTotalCents).toBe(6200)
     expect(request.note).toBe('Deixar na portaria')
+    expect('paymentMethod' in request).toBe(false)
   })
 
   it('builds a request even when the profile omitted optional address fields', () => {
