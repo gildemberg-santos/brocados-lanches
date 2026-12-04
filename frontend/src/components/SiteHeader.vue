@@ -58,10 +58,13 @@ onUnmounted(() => {
           to="/carrinho"
           :aria-label="cart.count > 0 ? `Carrinho, ${cart.count} itens` : 'Carrinho'"
         >
-          <AppIcon name="cart" /><span>Carrinho</span>
-          <span v-if="cart.count > 0" class="site-header__badge" aria-hidden="true">
-            {{ cart.count }}
+          <span class="site-header__cart-icon">
+            <AppIcon name="cart" />
+            <span v-if="cart.count > 0" class="site-header__badge" aria-hidden="true">
+              {{ cart.count }}
+            </span>
           </span>
+          <span>Carrinho</span>
         </RouterLink>
       </nav>
     </div>
@@ -145,16 +148,29 @@ onUnmounted(() => {
   color: var(--text-main);
 }
 
+.site-header__cart-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .site-header__badge {
+  position: absolute;
+  top: -8px;
+  right: -10px;
   display: inline-grid;
-  min-width: 24px;
-  height: 24px;
+  min-width: 18px;
+  height: 18px;
   place-items: center;
+  padding-inline: 4px;
   border-radius: 999px;
   background: var(--brand-primary);
   color: var(--bg-primary);
-  font-size: var(--font-size-caption);
+  font-size: 11px;
   font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 0 0 2px var(--bg-surface);
 }
 
 @media (max-width: 767px) {

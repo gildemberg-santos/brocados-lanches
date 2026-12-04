@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 
 import { useCartStore } from '../stores/cart'
 import type { MenuProduct } from '../types/catalog'
@@ -12,12 +12,20 @@ const props = defineProps<{
 }>()
 
 const cart = useCartStore()
+const router = useRouter()
+
+const productLines = computed(() =>
+  cart.items.filter((item) => item.productId === props.product.id),
+)
 
 const quantityInCart = computed(() =>
-  cart.items.reduce(
-    (total, item) => (item.productId === props.product.id ? total + item.quantity : total),
-    0,
-  ),
+  productLines.value.reduce((total, item) => total + item.quantity, 0),
+)
+
+const canQuickAdd = computed(
+  () =>
+    props.product.available &&
+    props.product.optionGroups.every((group) => group.minSelections === 0),
 )
 
 const accessibleLabel = computed(() => {
@@ -28,6 +36,22 @@ const accessibleLabel = computed(() => {
       : ''
   return `Ver detalhes de ${props.product.name}${soldOut}${inCart}`
 })
+
+function increase(): void {
+  if (!props.product.available) return
+  if (canQuickAdd.value) {
+    cart.add(props.product, {}, [], '', 1)
+    return
+  }
+  void router.push({ name: 'product', params: { slug: props.product.slug } })
+}
+
+function decrease(): void {
+  const lines = productLines.value
+  const target = lines[lines.length - 1]
+  if (!target) return
+  cart.decrease(target.key)
+}
 </script>
 
 <template>
@@ -51,9 +75,6 @@ const accessibleLabel = computed(() => {
           :height="360"
         />
         <span v-if="!product.available" class="product-card__badge">Esgotado</span>
-        <span v-if="quantityInCart > 0" class="product-card__cart-badge" aria-hidden="true">
-          {{ quantityInCart }} no carrinho
-        </span>
       </div>
 
       <div class="product-card__body">
@@ -67,11 +88,38 @@ const accessibleLabel = computed(() => {
         </div>
       </div>
     </RouterLink>
+
+    <div
+      v-if="quantityInCart > 0"
+      class="product-card__qty"
+      :aria-label="`${quantityInCart} ${quantityInCart === 1 ? 'item' : 'itens'} de ${product.name} no carrinho`"
+    >
+      <button
+        type="button"
+        class="product-card__qty-btn"
+        :aria-label="`Diminuir ${product.name} no carrinho`"
+        @click="decrease"
+      >
+        −
+      </button>
+      <span class="product-card__qty-value" aria-hidden="true">{{ quantityInCart }}</span>
+      <button
+        type="button"
+        class="product-card__qty-btn"
+        :aria-label="
+          canQuickAdd ? `Aumentar ${product.name} no carrinho` : `Personalizar ${product.name}`
+        "
+        @click="increase"
+      >
+        +
+      </button>
+    </div>
   </article>
 </template>
 
 <style scoped>
 .product-card {
+  position: relative;
   min-width: 0;
 }
 
@@ -120,18 +168,51 @@ const accessibleLabel = computed(() => {
   text-transform: uppercase;
 }
 
-.product-card__cart-badge {
+.product-card__qty {
   position: absolute;
-  top: 10px;
-  right: 10px;
-  padding: 5px 9px;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
   border: 1px solid var(--brand-primary);
   border-radius: 999px;
   background: var(--bg-primary);
+}
+
+.product-card__qty-btn {
+  display: inline-grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-main);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.product-card__qty-btn:hover {
+  background: var(--bg-input);
+  color: var(--brand-primary);
+}
+
+.product-card__qty-btn:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 1px;
+}
+
+.product-card__qty-value {
+  min-width: 24px;
   color: var(--brand-primary);
   font-size: var(--font-size-caption);
   font-weight: 800;
-  letter-spacing: 0.02em;
+  text-align: center;
 }
 
 .product-card__body {

@@ -5,7 +5,7 @@ import type { OptionSelections } from '../features/catalog/customization'
 import { createCartItem, MAX_CART_QUANTITY, normalizeQuantity } from '../features/cart/cart'
 import { CART_SCHEMA_VERSION, loadCart, saveCart } from '../features/cart/storage'
 import type { CartItem } from '../types/cart'
-import type { CatalogProduct } from '../types/catalog'
+import type { MenuProduct } from '../types/catalog'
 
 const UNAVAILABLE_NOTICE = 'Itens que não estão mais disponíveis foram removidos do carrinho.'
 
@@ -27,7 +27,7 @@ export const useCartStore = defineStore('cart', () => {
   const isEmpty = computed(() => items.value.length === 0)
 
   function add(
-    product: CatalogProduct,
+    product: MenuProduct,
     selections: OptionSelections,
     addonIds: string[],
     note: string,

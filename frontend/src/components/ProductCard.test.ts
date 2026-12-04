@@ -34,7 +34,7 @@ async function mountCard(product = makeProduct()) {
     },
   })
 
-  return { wrapper, pinia }
+  return { wrapper, pinia, router }
 }
 
 describe('ProductCard', () => {
@@ -70,17 +70,67 @@ describe('ProductCard', () => {
     expect(wrapper.get('[role="img"]').attributes('aria-label')).toBe('Brocado Cheddar')
   })
 
-  it('shows quantity in cart when the product is already in the cart', async () => {
+  it('shows quantity control when the product is already in the cart', async () => {
     const product = makeProduct({ id: 'product-1' })
     const { wrapper, pinia } = await mountCard(product)
     const cart = useCartStore(pinia)
     cart.add(makeCatalogProduct({ id: 'product-1' }), {}, [], '', 2)
     await wrapper.vm.$nextTick()
 
-    expect(wrapper.text()).toContain('2 no carrinho')
+    expect(wrapper.get('.product-card__qty-value').text()).toBe('2')
     expect(wrapper.get('a').attributes('aria-label')).toBe(
       'Ver detalhes de Brocado Cheddar (2 itens no carrinho)',
     )
     expect(wrapper.classes()).toContain('product-card--in-cart')
+  })
+
+  it('increases and decreases quantity from the catalog card for quick-add products', async () => {
+    const product = makeProduct({ id: 'product-1' })
+    const { wrapper, pinia } = await mountCard(product)
+    const cart = useCartStore(pinia)
+    cart.add(makeCatalogProduct({ id: 'product-1' }), {}, [], '', 1)
+    await wrapper.vm.$nextTick()
+
+    await wrapper.get('[aria-label="Aumentar Brocado Cheddar no carrinho"]').trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(cart.count).toBe(2)
+
+    await wrapper.get('[aria-label="Diminuir Brocado Cheddar no carrinho"]').trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(cart.count).toBe(1)
+  })
+
+  it('navigates to detail when increasing a product that requires customization', async () => {
+    const product = makeProduct({
+      id: 'product-1',
+      optionGroups: [
+        {
+          id: 'g1',
+          name: 'Tamanho',
+          required: true,
+          minSelections: 1,
+          maxSelections: 1,
+          options: [{ id: 'o1', name: 'P', priceCents: 0, available: true }],
+        },
+      ],
+    })
+    const { wrapper, pinia, router } = await mountCard(product)
+    const cart = useCartStore(pinia)
+    cart.items.push({
+      key: 'custom-line',
+      productId: 'product-1',
+      optionIds: ['o1'],
+      addonIds: [],
+      quantity: 1,
+      note: '',
+    })
+    await wrapper.vm.$nextTick()
+
+    await wrapper.get('[aria-label="Personalizar Brocado Cheddar"]').trigger('click')
+    await wrapper.vm.$nextTick()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(router.currentRoute.value.name).toBe('product')
+    expect(cart.count).toBe(1)
   })
 })
