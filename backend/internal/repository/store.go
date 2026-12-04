@@ -62,12 +62,12 @@ type openingIntervalDocument struct {
 
 func (d storeSettingsDocument) toDomain() domain.StoreSettings {
 	settings := domain.StoreSettings{
-		Name:         d.Name,
-		IsOpen:       d.IsOpen,
-		OpeningHours: make([]domain.OpeningHours, 0, len(d.OpeningHours)),
-		DeliveryTime: d.DeliveryTime,
-		WhatsApp:     d.WhatsApp,
-		Instagram:    d.Instagram,
+		Name:           d.Name,
+		IsOpen:         d.IsOpen,
+		OpeningHours:   make([]domain.OpeningHours, 0, len(d.OpeningHours)),
+		DeliveryTime:   d.DeliveryTime,
+		WhatsApp:       d.WhatsApp,
+		Instagram:      d.Instagram,
 		Address:        d.Address,
 		CardFeePercent: d.CardFeePercent,
 		Webhook: domain.WebhookSettings{

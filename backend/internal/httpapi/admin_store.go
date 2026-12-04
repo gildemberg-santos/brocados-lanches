@@ -135,6 +135,6 @@ func newAdminStoreResponse(settings domain.StoreSettings) adminStoreResponse {
 		DeliveryTime: settings.DeliveryTime, WhatsApp: settings.WhatsApp,
 		Instagram: settings.Instagram, Address: settings.Address,
 		CardFeePercent: settings.CardFeePercent,
-		CreatedAt: formatAdminTime(settings.CreatedAt), UpdatedAt: formatAdminTime(settings.UpdatedAt),
+		CreatedAt:      formatAdminTime(settings.CreatedAt), UpdatedAt: formatAdminTime(settings.UpdatedAt),
 	}
 }

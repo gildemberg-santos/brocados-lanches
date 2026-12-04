@@ -320,7 +320,7 @@ func newAdminOrderListItemResponse(item domain.AdminOrderListItem) adminOrderLis
 		SubtotalCents: item.SubtotalCents, DeliveryFeeCents: item.DeliveryFeeCents,
 		CardFeeCents: item.CardFeeCents,
 		TotalCents:   item.TotalCents,
-		CreatedAt:  formatAdminTime(item.CreatedAt), UpdatedAt: formatAdminTime(item.UpdatedAt),
+		CreatedAt:    formatAdminTime(item.CreatedAt), UpdatedAt: formatAdminTime(item.UpdatedAt),
 	}
 }
 
