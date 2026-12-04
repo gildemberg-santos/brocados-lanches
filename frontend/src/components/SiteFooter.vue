@@ -1,15 +1,25 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
+
+import AppIcon from './AppIcon.vue'
 </script>
 
 <template>
   <footer class="site-footer">
     <nav class="site-footer__inner" aria-label="Links institucionais">
-      <RouterLink class="site-footer__link" to="/contato">Contato</RouterLink>
-      <RouterLink class="site-footer__link" to="/privacidade">Privacidade</RouterLink>
-      <RouterLink class="site-footer__link" to="/termos">Termos</RouterLink>
+      <RouterLink class="site-footer__link" to="/contato"
+        ><AppIcon name="contact" :size="16" /><span>Contato</span></RouterLink
+      >
+      <RouterLink class="site-footer__link" to="/privacidade"
+        ><AppIcon name="privacy" :size="16" /><span>Privacidade</span></RouterLink
+      >
+      <RouterLink class="site-footer__link" to="/termos"
+        ><AppIcon name="terms" :size="16" /><span>Termos</span></RouterLink
+      >
       <!-- Créditos publicados em 25/11/2026 (D-032/D-033). -->
-      <RouterLink class="site-footer__link" to="/creditos">Créditos</RouterLink>
+      <RouterLink class="site-footer__link" to="/creditos"
+        ><AppIcon name="credits" :size="16" /><span>Créditos</span></RouterLink
+      >
     </nav>
   </footer>
 </template>
@@ -33,6 +43,7 @@ import { RouterLink } from 'vue-router'
   display: inline-flex;
   min-height: 44px;
   align-items: center;
+  gap: 6px;
   padding: 8px 10px;
   border-radius: 999px;
   color: var(--text-sub);

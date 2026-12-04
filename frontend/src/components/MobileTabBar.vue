@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 
+import AppIcon from './AppIcon.vue'
 import { useCartStore } from '../stores/cart'
 
 const cart = useCartStore()
@@ -12,12 +13,15 @@ const cartLabel = computed(() => (cart.count > 0 ? `Carrinho, ${cart.count} iten
 <template>
   <nav class="mobile-tab-bar" aria-label="Navegação inferior" data-testid="mobile-tab-bar">
     <RouterLink class="mobile-tab-bar__link" to="/">
+      <AppIcon name="home" :size="22" />
       <span class="mobile-tab-bar__label">Início</span>
     </RouterLink>
     <RouterLink class="mobile-tab-bar__link" to="/cardapio">
+      <AppIcon name="menu" :size="22" />
       <span class="mobile-tab-bar__label">Cardápio</span>
     </RouterLink>
     <RouterLink class="mobile-tab-bar__link" to="/meus-pedidos">
+      <AppIcon name="orders" :size="22" />
       <span class="mobile-tab-bar__label">Pedidos</span>
     </RouterLink>
     <RouterLink
@@ -25,6 +29,7 @@ const cartLabel = computed(() => (cart.count > 0 ? `Carrinho, ${cart.count} iten
       to="/carrinho"
       :aria-label="cartLabel"
     >
+      <AppIcon name="cart" :size="22" />
       <span class="mobile-tab-bar__label">
         Carrinho
         <span v-if="cart.count > 0" class="mobile-tab-bar__badge" aria-hidden="true">
@@ -54,8 +59,10 @@ const cartLabel = computed(() => (cart.count > 0 ? `Carrinho, ${cart.count} iten
   display: flex;
   min-width: 0;
   min-height: 60px;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 2px;
   padding: 8px 4px;
   color: var(--text-sub);
   font-size: var(--font-size-caption);

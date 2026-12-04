@@ -295,12 +295,15 @@ Estes cenários precisam existir em teste automatizado e, quando possível, em E
 - **Quando** a exclusão é persistida.
 - **Então** chega `order.deleted` sem PII; o canal público não recebe o sinal e o acompanhamento passa a devolver `404`.
 
-### 5.27 Notificação visual e sonora de status (D-052)
+### 5.27 Notificação visual e sonora de status (D-052, D-060)
 
-- **Dado** acompanhamento público, fila ou detalhe do painel com pedido já carregado.
+- **Dado** qualquer tela administrativa autenticada com o `AdminShell` montado.
 - **Quando** chega `order.updated` com status diferente do conhecido.
-- **Então** aparece `StatusToast` com número e novo status, o som é tocado uma vez e o refetch HTTP atualiza a tela.
-- **Dado** mensagem `connected`, reconexão, carga inicial, pedido de outra tela ou evento repetido.
+- **Então** aparece `StatusToast` com número e novo status, o som é tocado uma vez e a tela que exibe o pedido refaz o GET necessário.
+- **Dado** cliente em qualquer tela pública com pedido aberto neste navegador.
+- **Quando** o pedido aberto muda de status em outro lugar.
+- **Então** o cliente recebe toast e som sem precisar estar na tela de acompanhamento; se estiver na tela `/pedido/:publicId` daquele pedido, a assinatura própria evita duplicação.
+- **Dado** mensagem `connected`, reconexão, carga inicial, status já conhecido ou evento repetido.
 - **Quando** o cliente processa o sinal.
 - **Então** nenhum toast nem som é disparado.
 - **Dado** operador que confirma uma transição no detalhe.

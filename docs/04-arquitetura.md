@@ -351,7 +351,7 @@ sequenceDiagram
 
 O hub (`internal/realtime`) distribui sinais mínimos — identificador opaco, número, status e timestamp — sem PII, valores ou link do WhatsApp. Os handlers `POST /orders` e `PATCH /admin/orders/{id}/status` publicam depois da gravação confirmada; uma falha de publicação não desfaz o pedido. O canal administrativo exige a sessão em cookie; o público é identificado apenas pelo `publicId`.
 
-As assinaturas vivem na memória do processo. Em uma implantação com mais de uma réplica da API, o hub precisa ser substituído por um barramento compartilhado (ou as réplicas precisam de afinidade) para que operadores conectados a instâncias diferentes recebam os mesmos sinais. As telas reconectam com backoff e continuam funcionando com o carregamento inicial via HTTP se o WebSocket estiver indisponível.
+As assinaturas vivem na memória do processo. Em uma implantação com mais de uma réplica da API, o hub precisa ser substituído por um barramento compartilhado (ou as réplicas precisam de afinidade) para que operadores conectados a instâncias diferentes recebam os mesmos sinais. As telas reconectam com backoff e continuam funcionando com o carregamento inicial via HTTP se o WebSocket estiver indisponível. No frontend, o `AdminShell` mantém uma única assinatura administrativa para todas as telas do painel, e `CustomerOrderNotifications` monitora os pedidos abertos do navegador em todas as telas públicas, assinando cada `publicId` ativo e evitando duplicar o pedido já aberto em `/pedido/:publicId` (D-060).
 
 ### 6.7 Webhook de notificações
 

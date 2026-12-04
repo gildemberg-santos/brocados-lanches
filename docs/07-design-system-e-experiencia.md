@@ -185,7 +185,7 @@ Enquanto não houver aprovação, use os valores derivados do protótipo e regis
 
 Desde 28/11/2026, criar ou editar produto, categoria, adicional, local/taxa e usuário abre o formulário em `BaseModal`, centralizado na viewport, com overlay, foco preso, ESC para fechar, travamento da rolagem e retorno de foco ao botão de origem. A listagem permanece na mesma rota; o modal não substitui as páginas de configuração da loja, integrações ou conta. Em telas pequenas o painel usa `dvh` e `safe-area` no modal, com `overscroll-behavior: contain` para não rolar a página por trás do diálogo quando o conteúdo chega ao fim (D-057).
 
-Desde 28/11/2026, o `AdminShell` mantém o drawer completo do D-029 e reorganiza só o que competia por espaço no header mobile: nome/papel e “Sair” aparecem no fim do drawer, e o topo fica com marca e botão “Menu”. Abrir o drawer trava a rolagem do fundo e a restaura ao fechar; navegar pelo histórico ou por rota programática também fecha o drawer, sem devolver o foco ao botão “Menu” nesses casos. O conteúdo reserva `96px + safe-area-inset-bottom` para o toast fixo em mobile; no desktop a identidade e o logout voltam ao header e a sidebar permanece. Nenhum atalho novo, cor ou token foi introduzido (D-057).
+Desde 28/11/2026, o `AdminShell` mantém o drawer completo do D-029 e reorganiza só o que competia por espaço no header mobile: nome/papel e “Sair” aparecem no fim do drawer, e o topo fica com marca e botão de menu (ícone hambúrguer). Abrir o drawer trava a rolagem do fundo e a restaura ao fechar; navegar pelo histórico ou por rota programática também fecha o drawer, sem devolver o foco ao botão de menu nesses casos. O conteúdo reserva `96px + safe-area-inset-bottom` para o toast fixo em mobile; no desktop a identidade e o logout voltam ao header e a sidebar permanece. Nenhum atalho novo, cor ou token foi introduzido (D-057).
 
 Desde 28/11/2026, todo checkbox usa o “Checkbox Neon” do protótipo: controle nativo de 18×18 px com `accent-color: var(--brand-primary)` e label com alvo de toque de 44 px. Seletores genéricos de `input` não aplicam largura, altura, padding ou fundo de campo de texto ao checkbox (D-055). Esse padrão cobre disponibilidade, destaque, ativo, vínculo de adicionais, obrigatoriedade de grupo, eventos de webhook, Pix, loja, horários e opt-in do checkout; listagens e kill switch mantêm seus controles atuais até decisão de padronização.
 
@@ -316,7 +316,7 @@ Implementado em `frontend/src/views/CheckoutView.vue` (US-122). A última seçã
 - Itens e total nesta entrega.
 - Contato da loja e atualização manual previstos para a US-051.
 - Enquanto a página está aberta, o status é atualizado automaticamente por WebSocket e o texto discreto abaixo do título informa se a conexão está ativa ou em reconexão (D-040); estados finais encerram a assinatura.
-- Mudança real de status exibe `StatusToast` com número e novo status e toca um alerta curto; conexão, reconexão, carga inicial e eventos repetidos não avisam (D-052).
+- Mudança real de status exibe `StatusToast` com número e novo status e toca um alerta curto; conexão, reconexão, carga inicial e eventos repetidos não avisam (D-052, D-060). Em outras telas do cliente, pedidos abertos deste navegador também geram o mesmo aviso; o pedido já aberto nesta tela usa a assinatura própria para evitar duplicação (D-060).
 - Estado inválido/não encontrado sem revelar dados.
 
 ### 5.8 Contato e privacidade
@@ -427,7 +427,7 @@ Implementado em `frontend/src/views/admin/AdminStoreView.vue` (US-065/US-025). O
 - Ações de transição válidas.
 - Cancelamento com motivo.
 - Aviso discreto de conexão em tempo real; criações e transições feitas por outro operador recarregam a fila e o detalhe sem recarga da página (D-040).
-- Mudança de status em qualquer pedido da fila ou no detalhe aberto exibe `StatusToast` e som curto, inclusive na transição feita pelo operador; o evento do servidor não duplica o aviso. Eventos de conexão, exclusão e carga inicial não avisam (D-052).
+- O `AdminShell` mantém uma única conexão WebSocket administrativa e exibe `StatusToast` em todas as telas do painel. Mudança real de status em qualquer pedido gera aviso visual e som curto, inclusive na transição feita pelo operador; o evento do servidor não duplica o aviso. Eventos de conexão, exclusão e carga inicial não avisam (D-052, D-060).
 
 Implementado em `frontend/src/views/admin/AdminOrdersView.vue` e `frontend/src/views/admin/AdminOrderDetailView.vue` (US-070 a US-072, US-074, US-078). As datas dos filtros usam UTC; a exibição usa `America/Fortaleza`.
 
@@ -602,7 +602,7 @@ Regras:
 3. Uso de emoji na interface decidido em 25/11/2026: não usar como ícone. Os emojis dos nomes de categoria do seed foram removidos na US-126.
 4. Página de créditos mantida na V1, preenchida com os dados profissionais do autor (D-032) e publicada em 25/11/2026 (D-033); logotipo e fotos seguem pendentes de validação.
 5. Definir fotos, logo e direitos de uso.
-6. Navegação mobile do painel decidida em 25/11/2026: drawer completo, com todos os itens permitidos pelo papel, aberto pelo botão “Menu” no header e fechável por Escape, pelo botão “Fechar” ou pelo fundo. Implementado na US-126.
+6. Navegação mobile do painel decidida em 25/11/2026: drawer completo, com todos os itens permitidos pelo papel, aberto pelo botão de menu no header e fechável por Escape, pelo botão “Fechar” ou pelo fundo. Implementado na US-126.
 7. Definir se o carrinho desktop é sidebar fixa ou drawer. A barra fixa no mobile foi entregue na US-125; a versão desktop segue em aberto.
 
 A auditoria de 25/11/2026 comparou a implementação com estas decisões e registrou os desvios e as tarefas de correção em `14-auditoria-design-system.md`.

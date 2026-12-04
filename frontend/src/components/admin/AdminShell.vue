@@ -1,11 +1,16 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 
+import AdminNavIcon from './AdminNavIcon.vue'
+import BrandLogo from '../BrandLogo.vue'
+import StatusToast from '../StatusToast.vue'
 import { adminRoleLabel, visibleAdminNav } from '../../features/admin/auth'
 import { useAdminAuthStore } from '../../stores/adminAuth'
+import { useAdminRealtimeStore } from '../../stores/adminRealtime'
 
 const auth = useAdminAuthStore()
+const realtime = useAdminRealtimeStore()
 const router = useRouter()
 const route = useRoute()
 
@@ -81,7 +86,12 @@ watch(
   },
 )
 
+onMounted(() => {
+  realtime.start()
+})
+
 onBeforeUnmount(() => {
+  realtime.stop()
   window.removeEventListener('keydown', handleDrawerKeydown)
   if (isDrawerOpen.value) {
     document.body.style.overflow = previousOverflow
@@ -98,6 +108,7 @@ async function logout(): Promise<void> {
   <div class="admin-shell">
     <header class="admin-shell__header">
       <RouterLink class="admin-shell__brand" :to="{ name: 'admin-dashboard' }">
+        <BrandLogo :size="28" />
         <span class="admin-shell__brand-name">BROCADOS</span>
         <span class="admin-shell__brand-tag">ADMIN</span>
       </RouterLink>
@@ -108,16 +119,43 @@ async function logout(): Promise<void> {
         class="admin-shell__menu-button"
         aria-controls="admin-drawer"
         :aria-expanded="isDrawerOpen"
+        aria-label="Abrir menu"
         data-testid="admin-menu-button"
         @click="openDrawer"
       >
-        Menu
+        <svg
+          class="admin-shell__menu-icon"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
       </button>
 
       <div class="admin-shell__identity">
         <span class="admin-shell__user">{{ auth.userName || 'Operação' }}</span>
         <span class="admin-shell__role">{{ roleLabel }}</span>
-        <button type="button" class="admin-shell__logout" @click="logout">Sair</button>
+        <button type="button" class="admin-shell__logout" aria-label="Sair" @click="logout">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />
+          </svg>
+        </button>
       </div>
     </header>
 
@@ -129,7 +167,8 @@ async function logout(): Promise<void> {
           class="admin-shell__link"
           :to="{ name: item.name }"
         >
-          {{ item.label }}
+          <AdminNavIcon :name="item.name" />
+          <span>{{ item.label }}</span>
         </RouterLink>
       </nav>
 
@@ -160,10 +199,22 @@ async function logout(): Promise<void> {
             ref="drawerCloseButton"
             type="button"
             class="admin-shell__drawer-close"
+            aria-label="Fechar menu"
             data-testid="admin-drawer-close"
             @click="closeDrawer()"
           >
-            Fechar
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
           </button>
         </div>
 
@@ -175,7 +226,8 @@ async function logout(): Promise<void> {
             :to="{ name: item.name }"
             @click="closeDrawer()"
           >
-            {{ item.label }}
+            <AdminNavIcon :name="item.name" />
+            <span>{{ item.label }}</span>
           </RouterLink>
         </nav>
 
@@ -185,14 +237,34 @@ async function logout(): Promise<void> {
           <button
             type="button"
             class="admin-shell__logout"
+            aria-label="Sair"
             data-testid="admin-drawer-logout"
             @click="logout"
           >
-            Sair
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />
+            </svg>
           </button>
         </div>
       </aside>
     </template>
+
+    <StatusToast
+      v-if="realtime.notification"
+      :key="realtime.notification.id"
+      :message="realtime.notification.message"
+      @close="realtime.dismiss()"
+    />
   </div>
 </template>
 
@@ -262,13 +334,16 @@ async function logout(): Promise<void> {
 }
 
 .admin-shell__logout {
-  min-height: 44px;
-  padding: 8px 16px;
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   border: 1px solid var(--bg-border);
   border-radius: 999px;
   background: var(--bg-input);
   color: var(--text-main);
-  font-weight: 700;
   cursor: pointer;
 }
 
@@ -294,19 +369,25 @@ async function logout(): Promise<void> {
 
 .admin-shell__menu-button {
   display: inline-flex;
-  min-height: 44px;
+  width: 44px;
+  height: 44px;
   align-items: center;
-  padding: 8px 14px;
+  justify-content: center;
+  padding: 0;
   border: 1px solid var(--bg-border);
   border-radius: 999px;
   background: var(--bg-input);
   color: var(--text-main);
-  font-weight: 700;
   cursor: pointer;
 }
 
 .admin-shell__menu-button:hover {
   border-color: var(--brand-primary);
+}
+
+.admin-shell__menu-icon {
+  display: block;
+  flex-shrink: 0;
 }
 
 .admin-shell__backdrop {
@@ -347,15 +428,16 @@ async function logout(): Promise<void> {
 }
 
 .admin-shell__drawer-close {
-  min-height: 44px;
-  padding: 8px 14px;
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   border: 1px solid var(--bg-border);
   border-radius: 999px;
   background: var(--bg-input);
   color: var(--text-main);
-  font-family: var(--font-sans);
-  font-size: var(--font-size-caption);
-  font-weight: 700;
   cursor: pointer;
 }
 
@@ -374,6 +456,7 @@ async function logout(): Promise<void> {
   display: flex;
   min-height: 44px;
   align-items: center;
+  gap: 10px;
   padding: 8px 14px;
   border-radius: 12px;
   color: var(--text-sub);
@@ -407,7 +490,7 @@ async function logout(): Promise<void> {
 }
 
 .admin-shell__drawer-identity .admin-shell__logout {
-  width: 100%;
+  width: 44px;
 }
 
 @media (min-width: 768px) {

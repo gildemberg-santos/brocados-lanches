@@ -1,0 +1,92 @@
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { playNotificationSound } from '../features/orders/notificationSound'
+import { subscribeOrderEvents, type OrderEvent } from '../services/realtime'
+import { useAdminRealtimeStore } from './adminRealtime'
+
+vi.mock('../features/orders/notificationSound', () => ({
+  playNotificationSound: vi.fn(() => true),
+}))
+vi.mock('../services/realtime', () => ({ subscribeOrderEvents: vi.fn(() => vi.fn()) }))
+
+const mockedPlayNotificationSound = vi.mocked(playNotificationSound)
+const mockedSubscribeOrderEvents = vi.mocked(subscribeOrderEvents)
+
+function emit(event: OrderEvent): void {
+  const handler = mockedSubscribeOrderEvents.mock.calls.at(-1)?.[1]
+  if (!handler) throw new Error('canal de eventos não foi assinado')
+  handler(event)
+}
+
+describe('useAdminRealtimeStore', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockedSubscribeOrderEvents.mockReturnValue(vi.fn())
+    setActivePinia(createPinia())
+  })
+
+  it('abre uma única conexão e notifica mudanças reais de status', () => {
+    const store = useAdminRealtimeStore()
+    store.start()
+    store.start()
+
+    expect(mockedSubscribeOrderEvents).toHaveBeenCalledTimes(1)
+    emit({ type: 'connected' })
+    expect(store.notification).toBeNull()
+
+    emit({
+      type: 'order.updated',
+      orderId: 'order-1',
+      orderNumber: 99,
+      status: 'ready',
+      updatedAt: '2026-11-27T12:00:00Z',
+    })
+
+    expect(store.notification?.message).toBe('Pedido #99: Pronto')
+    expect(mockedPlayNotificationSound).toHaveBeenCalledTimes(1)
+  })
+
+  it('deduplica evento repetido e eco de ação local', () => {
+    const store = useAdminRealtimeStore()
+    store.start()
+    const event: OrderEvent = {
+      type: 'order.updated',
+      orderId: 'order-1',
+      orderNumber: 1042,
+      status: 'confirmed',
+      updatedAt: '2026-11-27T12:10:00Z',
+    }
+
+    store.announce(event)
+    emit(event)
+
+    expect(mockedPlayNotificationSound).toHaveBeenCalledTimes(1)
+  })
+
+  it('expõe lastEvent para views reagirem a criação e exclusão', () => {
+    const store = useAdminRealtimeStore()
+    const events: OrderEvent[] = []
+    store.start()
+    store.onEvent((event) => events.push(event))
+
+    emit({ type: 'order.created', orderId: 'order-2' })
+    emit({ type: 'order.deleted', orderId: 'order-3' })
+
+    expect(events.map((event) => event.type)).toEqual(['order.created', 'order.deleted'])
+  })
+
+  it('fecha a conexão apenas quando a última referência para', () => {
+    const stop = vi.fn()
+    mockedSubscribeOrderEvents.mockReturnValue(stop)
+    const store = useAdminRealtimeStore()
+
+    store.start()
+    store.start()
+    store.stop()
+    expect(stop).not.toHaveBeenCalled()
+
+    store.stop()
+    expect(stop).toHaveBeenCalledTimes(1)
+  })
+})
