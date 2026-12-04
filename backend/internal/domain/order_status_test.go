@@ -135,23 +135,35 @@ func TestApplyOrderStatusChange(t *testing.T) {
 	}
 }
 
-func TestAdminOrderListItemMasksCustomerData(t *testing.T) {
+func TestAdminOrderListItemIncludesCustomerAndItems(t *testing.T) {
 	item := NewAdminOrderListItem(Order{
 		ID: "665f1c2a9b1e4a0012a3b4f1", Number: 42, PublicID: "opaco",
 		Status: OrderStatusPending, Fulfillment: FulfillmentDelivery,
-		Customer:   OrderCustomer{Name: "Maria Silva", Phone: "+5585992358708"},
-		Items:      []OrderItem{{}, {}},
+		Customer: OrderCustomer{Name: "Maria Silva", Phone: "+5585992358708"},
+		Items: []OrderItem{
+			{Name: "X-Bacon", Quantity: 2, LineTotalCents: 4600},
+			{Name: "Refrigerante", Quantity: 1, LineTotalCents: 800},
+		},
 		TotalCents: 5490, SubtotalCents: 2300, DeliveryFeeCents: 500,
 		CreatedAt: testOrderTime(), UpdatedAt: testOrderTime(),
 	})
-	if item.CustomerName != "M*** S***" {
-		t.Errorf("customer name = %q, want masked", item.CustomerName)
+	if item.CustomerName != "Maria Silva" {
+		t.Errorf("customer name = %q, want full name", item.CustomerName)
 	}
-	if item.Phone != "****8708" {
-		t.Errorf("phone = %q, want masked", item.Phone)
+	if item.Phone != "+5585992358708" {
+		t.Errorf("phone = %q, want full phone", item.Phone)
 	}
 	if item.ItemCount != 2 || item.TotalCents != 5490 || item.Number != 42 {
 		t.Errorf("item = %+v", item)
+	}
+	if len(item.Items) != 2 {
+		t.Fatalf("len(items) = %d, want 2", len(item.Items))
+	}
+	if item.Items[0].Name != "X-Bacon" || item.Items[0].Quantity != 2 || item.Items[0].LineTotalCents != 4600 {
+		t.Errorf("items[0] = %+v", item.Items[0])
+	}
+	if item.Items[1].Name != "Refrigerante" || item.Items[1].Quantity != 1 || item.Items[1].LineTotalCents != 800 {
+		t.Errorf("items[1] = %+v", item.Items[1])
 	}
 }
 

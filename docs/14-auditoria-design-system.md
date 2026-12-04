@@ -69,7 +69,7 @@ Nenhum desses achados bloqueia segurança ou persistência do pedido; por isso v
 | Categorias e adicionais | Conforme | `07` §6.4/§6.5 e protótipo Admin 03 | CRUD com slug, ordem e ativo |
 | Zonas `/admin/locais` | Conforme | `07` §6.6 e protótipo Admin 04 | Taxa em reais, centavos na API e aviso de snapshot |
 | Loja `/admin/loja` | Parcial | `07` §6.7 | Kill switch, horários e preview OK; “Loja fechada” em cor de erro, mas o §2.1 pede neutro |
-| Pedidos e detalhe | Conforme | `07` §6.8 | Filtros, paginação, PII mascarada, transições e histórico; datas UTC nos filtros conforme o documento |
+| Pedidos e detalhe | Conforme | `07` §6.8 | Filtros, paginação, cliente, contato, itens, valores, transições e histórico; datas UTC nos filtros conforme o documento |
 | Usuários, auditoria e conta | Conforme | `07` §6.9–§6.11 | Papéis, último owner protegido, sem PII e logout |
 | Shell do painel | Parcial | `07` §8 e §14 | Bottom nav mobile com 4 atalhos; `<main id="conteudo">` duplicado/aninhado |
 

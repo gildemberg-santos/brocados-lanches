@@ -37,9 +37,13 @@ const listItem = {
   publicId: 'abc123',
   status: 'pending',
   fulfillment: 'delivery' as const,
-  customerName: 'M*** S***',
-  phone: '****8708',
+  customerName: 'Maria Silva',
+  phone: '+558599998708',
   itemCount: 2,
+  items: [
+    { name: 'X-Bacon', quantity: 1, lineTotalCents: 3100 },
+    { name: 'Refrigerante', quantity: 1, lineTotalCents: 2300 },
+  ],
   subtotalCents: 5400,
   deliveryFeeCents: 800,
   totalCents: 6200,
@@ -80,7 +84,7 @@ describe('AdminOrdersView', () => {
     return wrapper
   }
 
-  it('mostra a fila mascarada com link para o detalhe', async () => {
+  it('mostra a fila com cliente, contato, itens e valores', async () => {
     mockedList.mockResolvedValue({
       data: [listItem],
       meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
@@ -89,9 +93,13 @@ describe('AdminOrdersView', () => {
     const wrapper = await mountView()
 
     expect(wrapper.text()).toContain('1042')
-    expect(wrapper.text()).toContain('M*** S*** · ****8708')
+    expect(wrapper.text()).toContain('Maria Silva · +558599998708')
     expect(wrapper.text()).toContain('Pendente')
-    expect(wrapper.text()).toContain('R$ 62,00')
+    expect(wrapper.text()).toContain('62,00')
+    expect(wrapper.text()).toContain('1x X-Bacon')
+    expect(wrapper.text()).toContain('1x Refrigerante')
+    expect(wrapper.text()).toContain('31,00')
+    expect(wrapper.text()).toContain('23,00')
     expect(
       wrapper
         .findAll('a[href="/admin/pedidos/order-1"]')

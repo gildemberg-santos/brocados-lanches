@@ -50,7 +50,7 @@ func NewAdminOrderService(repo AdminOrderRepository, options ...AdminOrderServic
 	return service, nil
 }
 
-// List devolve a fila com PII mascarada e metadados de paginação.
+// List devolve a fila administrativa com metadados de paginação.
 func (s *AdminOrderService) List(ctx context.Context, query domain.AdminOrderListQuery) (AdminPage[domain.AdminOrderListItem], error) {
 	normalized, err := normalizeAdminOrderQuery(query)
 	if err != nil {

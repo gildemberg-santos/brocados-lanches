@@ -94,8 +94,8 @@ onUnmounted(() => {
         <p class="admin-page__kicker">Painel administrativo</p>
         <h1>Pedidos</h1>
         <p class="admin-page__lead">
-          Acompanhe a fila em tempo real. A lista mostra dados mascarados; abra o pedido para
-          detalhes completos e atualização de status.
+          Acompanhe a fila em tempo real, com itens, valores, cliente e contato já visíveis para
+          identificar cada pedido.
         </p>
       </div>
       <div class="admin-hero__meta">
@@ -156,26 +156,32 @@ onUnmounted(() => {
 
           <dl class="order-row__meta">
             <div>
-              <dt>Criado em</dt>
-              <dd>{{ formatOrderDateTime(order.createdAt) }}</dd>
+              <dt>Cliente</dt>
+              <dd>{{ order.customerName }} · {{ order.phone }}</dd>
             </div>
             <div>
               <dt>Entrega</dt>
               <dd>{{ FULFILLMENT_LABELS[order.fulfillment] }}</dd>
             </div>
             <div>
-              <dt>Cliente</dt>
-              <dd>{{ order.customerName }} · {{ order.phone }}</dd>
-            </div>
-            <div>
-              <dt>Itens</dt>
-              <dd>{{ order.itemCount }}</dd>
+              <dt>Criado em</dt>
+              <dd>{{ formatOrderDateTime(order.createdAt) }}</dd>
             </div>
             <div>
               <dt>Total</dt>
               <dd><PriceText :value-cents="order.totalCents" /></dd>
             </div>
           </dl>
+
+          <div class="order-row__items" aria-label="Itens do pedido">
+            <p class="order-row__items-title">Itens</p>
+            <ul class="order-row__items-list">
+              <li v-for="(item, index) in order.items" :key="`${order.id}-${index}-${item.name}`">
+                <span class="order-row__item-name">{{ item.quantity }}x {{ item.name }}</span>
+                <PriceText :value-cents="item.lineTotalCents" />
+              </li>
+            </ul>
+          </div>
 
           <RouterLink
             class="order-row__detail"
@@ -311,6 +317,42 @@ onUnmounted(() => {
 
 .order-row__meta dt {
   color: var(--text-sub);
+}
+
+.order-row__items {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--bg-border);
+  border-radius: 14px;
+  background: var(--bg-primary);
+}
+
+.order-row__items-title {
+  margin: 0;
+  color: var(--text-sub);
+  font-size: var(--font-size-caption);
+  font-weight: 700;
+}
+
+.order-row__items-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.order-row__items-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--font-size-caption);
+}
+
+.order-row__item-name {
+  color: var(--text-main);
+  font-weight: 600;
 }
 
 .order-row__detail {

@@ -88,8 +88,11 @@ func adminOrderFixture() domain.Order {
 	return domain.Order{
 		ID: adminOrderTestID, Number: 42, PublicID: "opaco",
 		Status: domain.OrderStatusPending, Fulfillment: domain.FulfillmentDelivery,
-		Customer:      domain.OrderCustomer{Name: "Maria Silva", Phone: "+5585992358708"},
-		Items:         []domain.OrderItem{{Name: "Burguer"}, {Name: "Fritas"}},
+		Customer: domain.OrderCustomer{Name: "Maria Silva", Phone: "+5585992358708"},
+		Items: []domain.OrderItem{
+			{Name: "Burguer", Quantity: 1, LineTotalCents: 2300},
+			{Name: "Fritas", Quantity: 1, LineTotalCents: 800},
+		},
 		SubtotalCents: 2300, DeliveryFeeCents: 500, TotalCents: 2800,
 		CreatedAt: time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC),
 		UpdatedAt: time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC),
@@ -99,7 +102,7 @@ func adminOrderFixture() domain.Order {
 	}
 }
 
-func TestAdminOrderServiceListNormalizesAndMasks(t *testing.T) {
+func TestAdminOrderServiceListNormalizes(t *testing.T) {
 	repo := newFakeAdminOrderRepository()
 	repo.listed = []domain.Order{adminOrderFixture(), adminOrderFixture()}
 	repo.total = 21
@@ -115,11 +118,14 @@ func TestAdminOrderServiceListNormalizesAndMasks(t *testing.T) {
 	if repo.lastQuery.Sort != "createdAt" || repo.lastQuery.Order != "desc" {
 		t.Errorf("query = %+v", repo.lastQuery)
 	}
-	if len(page.Items) != 2 || page.Items[0].CustomerName != "M*** S***" || page.Items[0].Phone != "****8708" {
+	if len(page.Items) != 2 || page.Items[0].CustomerName != "Maria Silva" || page.Items[0].Phone != "+5585992358708" {
 		t.Errorf("items = %+v", page.Items)
 	}
 	if page.Items[0].ItemCount != 2 || page.Items[0].TotalCents != 2800 {
 		t.Errorf("item = %+v", page.Items[0])
+	}
+	if len(page.Items[0].Items) != 2 || page.Items[0].Items[0].Name != "Burguer" || page.Items[0].Items[0].Quantity != 1 || page.Items[0].Items[0].LineTotalCents != 2300 {
+		t.Errorf("items = %+v", page.Items[0].Items)
 	}
 
 	from := time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC)

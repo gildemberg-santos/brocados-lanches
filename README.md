@@ -55,7 +55,7 @@ O esqueleto da Fase 1 já inclui:
 - shell e guard do painel em `/admin`: login, rotas lazy, `me` no servidor, menu por papel (`owner`/`operator`), redirecionamento `401` para login e tela `403`; o proxy de desenvolvimento alinha `Origin`/`Host` à API;
 - API administrativa de catálogo em `/api/v1/admin`: `GET/POST/PATCH` de categorias, produtos, adicionais e zonas com paginação, filtros, allowlist de ordenação, validação, autorização por papel, CSRF e auditoria;
 - configuração da loja em `GET/PATCH /api/v1/admin/store`: kill switch, horários e contato validados no servidor, com auditoria sem dados pessoais;
-- API administrativa de pedidos em `/api/v1/admin/orders`: fila com PII mascarada, detalhe completo e transições com `409`, `statusHistory` e auditoria;
+- API administrativa de pedidos em `/api/v1/admin/orders`: fila com cliente, contato, itens e valores, detalhe completo e transições com `409`, `statusHistory` e auditoria;
 - fila e detalhe no painel em `/admin/pedidos`: busca, filtros, paginação, histórico e ações contextuais de status com confirmação de cancelamento;
 - telas administrativas de catálogo em `/admin/produtos`, `/admin/categorias`, `/admin/adicionais` e `/admin/locais`: listagem com busca, filtro por situação e paginação, formulários com slug, preço em reais convertido para centavos, ordem, disponibilidade, grupos de opções e adicionais vinculados;
 - configuração da loja em `/admin/loja`: kill switch, contato, prazo e horários por dia da semana com intervalos e validação no cliente antes do PATCH;

@@ -23,19 +23,26 @@ type AdminOrderService interface {
 }
 
 type adminOrderListItemResponse struct {
-	ID               string `json:"id"`
-	OrderNumber      int64  `json:"orderNumber"`
-	PublicID         string `json:"publicId"`
-	Status           string `json:"status"`
-	Fulfillment      string `json:"fulfillment"`
-	CustomerName     string `json:"customerName"`
-	Phone            string `json:"phone"`
-	ItemCount        int    `json:"itemCount"`
-	SubtotalCents    int64  `json:"subtotalCents"`
-	DeliveryFeeCents int64  `json:"deliveryFeeCents"`
-	TotalCents       int64  `json:"totalCents"`
-	CreatedAt        string `json:"createdAt"`
-	UpdatedAt        string `json:"updatedAt"`
+	ID               string                           `json:"id"`
+	OrderNumber      int64                            `json:"orderNumber"`
+	PublicID         string                           `json:"publicId"`
+	Status           string                           `json:"status"`
+	Fulfillment      string                           `json:"fulfillment"`
+	CustomerName     string                           `json:"customerName"`
+	Phone            string                           `json:"phone"`
+	ItemCount        int                              `json:"itemCount"`
+	Items            []adminOrderListItemLineResponse `json:"items"`
+	SubtotalCents    int64                            `json:"subtotalCents"`
+	DeliveryFeeCents int64                            `json:"deliveryFeeCents"`
+	TotalCents       int64                            `json:"totalCents"`
+	CreatedAt        string                           `json:"createdAt"`
+	UpdatedAt        string                           `json:"updatedAt"`
+}
+
+type adminOrderListItemLineResponse struct {
+	Name           string `json:"name"`
+	Quantity       int    `json:"quantity"`
+	LineTotalCents int64  `json:"lineTotalCents"`
 }
 
 type adminOrderDetailResponse struct {
@@ -294,11 +301,19 @@ func parseOptionalAdminTime(raw, field string) (*time.Time, error) {
 }
 
 func newAdminOrderListItemResponse(item domain.AdminOrderListItem) adminOrderListItemResponse {
+	items := make([]adminOrderListItemLineResponse, 0, len(item.Items))
+	for _, line := range item.Items {
+		items = append(items, adminOrderListItemLineResponse{
+			Name:           line.Name,
+			Quantity:       line.Quantity,
+			LineTotalCents: line.LineTotalCents,
+		})
+	}
 	return adminOrderListItemResponse{
 		ID: item.ID, OrderNumber: item.Number, PublicID: item.PublicID,
 		Status: item.Status, Fulfillment: string(item.Fulfillment),
 		CustomerName: item.CustomerName, Phone: item.Phone,
-		ItemCount:     item.ItemCount,
+		ItemCount: item.ItemCount, Items: items,
 		SubtotalCents: item.SubtotalCents, DeliveryFeeCents: item.DeliveryFeeCents,
 		TotalCents: item.TotalCents,
 		CreatedAt:  formatAdminTime(item.CreatedAt), UpdatedAt: formatAdminTime(item.UpdatedAt),

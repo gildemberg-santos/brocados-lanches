@@ -422,7 +422,7 @@ Implementado em `frontend/src/views/admin/AdminStoreView.vue` (US-065/US-025). O
 
 - Filtros por status, data e fulfillment.
 - Paginação.
-- Linha com número, cliente mascarado, total, status e horário.
+- Linha com número, cliente, contato, itens, valores, status e horário.
 - Detalhe com snapshot, endereço, pagamento e histórico; quando há perfil reconhecido pelo telefone, seção “Cliente recorrente” com contagem de pedidos, último endereço/zona, preferências e prazo de retenção, ou aviso de perfil desativado.
 - Ações de transição válidas.
 - Cancelamento com motivo.

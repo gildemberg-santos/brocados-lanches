@@ -117,6 +117,12 @@ export interface OrderHistoryPage {
   meta: AdminPageMeta
 }
 
+export interface AdminOrderListItemLine {
+  name: string
+  quantity: number
+  lineTotalCents: number
+}
+
 export interface AdminOrderListItem {
   id: string
   orderNumber: number
@@ -126,6 +132,7 @@ export interface AdminOrderListItem {
   customerName: string
   phone: string
   itemCount: number
+  items: AdminOrderListItemLine[]
   subtotalCents: number
   deliveryFeeCents: number
   totalCents: number
