@@ -46,6 +46,7 @@ async function changeStatus(request: AdminOrderStatusRequest): Promise<void> {
         orderId: next.id,
         orderNumber: next.orderNumber,
         status: next.status,
+        createdAt: next.createdAt,
         updatedAt: next.updatedAt,
       })
     }
@@ -104,7 +105,7 @@ watch(orderId, (next) => {
             <OrderStatusBadge :status="order.status" />
           </div>
           <p class="admin-page__lead">
-            {{ FULFILLMENT_LABELS[order.fulfillment] }} · aberto em
+            {{ FULFILLMENT_LABELS[order.fulfillment] }} · realizado em
             {{ formatOrderDateTime(order.createdAt) }} · {{ statusLabel }}
           </p>
         </div>
@@ -144,6 +145,12 @@ watch(orderId, (next) => {
       <section class="admin-page__section" aria-labelledby="order-customer-title">
         <h2 id="order-customer-title">Cliente e entrega</h2>
         <dl class="detail-list">
+          <div>
+            <dt>Realizado em</dt>
+            <dd>
+              <time :datetime="order.createdAt">{{ formatOrderDateTime(order.createdAt) }}</time>
+            </dd>
+          </div>
           <div>
             <dt>Nome</dt>
             <dd>{{ order.customer.name }}</dd>

@@ -4,6 +4,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/brocados-lanches/api/internal/domain"
 )
@@ -16,6 +17,7 @@ func whatsappOrderFixture() domain.Order {
 		SubtotalCents:    5400,
 		DeliveryFeeCents: 800,
 		TotalCents:       6200,
+		CreatedAt:        time.Date(2026, 12, 4, 21, 30, 0, 0, time.UTC),
 		Customer: domain.OrderCustomer{
 			Name:  "Maria Silva",
 			Phone: "+5585999999999",
@@ -67,6 +69,7 @@ func TestBuildWhatsAppURLIncludesFrozenOrderDetails(t *testing.T) {
 
 	for _, expected := range []string{
 		"*Pedido #1042* 🍔",
+		"Realizado em: 04/12/2026 às 18:30",
 		"• 2x Bacon Cheddar (Ao ponto, Bacon) — sem cebola",
 		"*Observação* 📝",
 		"Deixar na portaria",
@@ -99,6 +102,7 @@ func TestBuildOrderMessageLayout(t *testing.T) {
 		SubtotalCents:    5499,
 		DeliveryFeeCents: 600,
 		TotalCents:       6099,
+		CreatedAt:        time.Date(2026, 12, 4, 21, 30, 0, 0, time.UTC),
 		Payment:          domain.OrderPayment{Method: domain.PaymentMethodCard},
 	}
 
@@ -110,6 +114,7 @@ func TestBuildOrderMessageLayout(t *testing.T) {
 		"Tabajarra, Aquiraz/CE\n" +
 		"CEP 61700-000\n\n" +
 		"*Pedido #20* 🍔\n" +
+		"Realizado em: 04/12/2026 às 18:30\n" +
 		"• 1x Combo 2 hambúrguer\n\n" +
 		"*Resumo* 💰\n" +
 		"Subtotal: R$ 54,99\n" +

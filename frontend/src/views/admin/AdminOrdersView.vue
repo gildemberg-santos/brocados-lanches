@@ -141,7 +141,7 @@ onUnmounted(() => {
               <dd>{{ FULFILLMENT_LABELS[order.fulfillment] }}</dd>
             </div>
             <div>
-              <dt>Criado em</dt>
+              <dt>Realizado em</dt>
               <dd>{{ formatOrderDateTime(order.createdAt) }}</dd>
             </div>
             <div>

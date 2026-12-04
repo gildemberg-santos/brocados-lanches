@@ -40,6 +40,7 @@ type Event struct {
 	PublicID    string `json:"publicId,omitempty"`
 	OrderNumber int64  `json:"orderNumber,omitempty"`
 	Status      string `json:"status,omitempty"`
+	CreatedAt   string `json:"createdAt,omitempty"`
 	UpdatedAt   string `json:"updatedAt,omitempty"`
 }
 

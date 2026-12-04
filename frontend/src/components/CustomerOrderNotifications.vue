@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import { ORDER_STATUS_LABELS, isOrderStatus } from '../features/admin-orders/orderStatus'
+import { formatOrderDateTime } from '../features/admin-orders/format'
 import { loadOrderAccessToken } from '../features/orders/orderAccessToken'
 import { playNotificationSound } from '../features/orders/notificationSound'
 import { fetchOrderHistory } from '../services/orders'
@@ -38,7 +39,12 @@ function notify(event: OrderEvent, status: string): void {
   seen.add(key)
   const orderNumber = event.orderNumber ? ` #${event.orderNumber}` : ''
   const label = isOrderStatus(status) ? ORDER_STATUS_LABELS[status] : status
-  notification.value = { id: `${key}|${sequence++}`, message: `Pedido${orderNumber}: ${label}` }
+  const createdAt = event.createdAt ? formatOrderDateTime(event.createdAt) : ''
+  const when = createdAt && createdAt !== '—' ? ` · realizado em ${createdAt}` : ''
+  notification.value = {
+    id: `${key}|${sequence++}`,
+    message: `Pedido${orderNumber}${when}: ${label}`,
+  }
   playNotificationSound()
 }
 

@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/brocados-lanches/api/internal/domain"
@@ -50,6 +51,9 @@ func BuildOrderMessage(order domain.Order) string {
 	}
 
 	fmt.Fprintf(&message, "\n*Pedido #%d* 🍔\n", order.Number)
+	if createdAt := formatOrderDateTime(order.CreatedAt); createdAt != "" {
+		fmt.Fprintf(&message, "Realizado em: %s\n", createdAt)
+	}
 	for _, item := range order.Items {
 		fmt.Fprintf(&message, "• %dx %s", item.Quantity, item.Name)
 		if len(item.Options) > 0 {
@@ -106,6 +110,23 @@ func formatCents(cents int64) string {
 		resto = -resto
 	}
 	return fmt.Sprintf("%d,%02d", reais, resto)
+}
+
+var fortalezaLocation = loadFortalezaLocation()
+
+func loadFortalezaLocation() *time.Location {
+	location, err := time.LoadLocation("America/Fortaleza")
+	if err != nil {
+		return time.FixedZone("America/Fortaleza", -3*60*60)
+	}
+	return location
+}
+
+func formatOrderDateTime(value time.Time) string {
+	if value.IsZero() {
+		return ""
+	}
+	return value.In(fortalezaLocation).Format("02/01/2006 às 15:04")
 }
 
 // formatPhoneForMessage deixa o telefone congelado no pedido legível no texto.

@@ -178,12 +178,18 @@ func TestPublishOrderEventSeparaCanais(t *testing.T) {
 	if adminEvent.Type != realtime.EventOrderUpdated || adminEvent.OrderID != order.ID || adminEvent.PublicID != order.PublicID {
 		t.Fatalf("evento admin = %+v", adminEvent)
 	}
+	if adminEvent.CreatedAt != order.CreatedAt.UTC().Format(time.RFC3339) {
+		t.Fatalf("createdAt = %q", adminEvent.CreatedAt)
+	}
 	publicEvent := <-public.Events
 	if publicEvent.OrderID != "" || publicEvent.Type != realtime.EventOrderUpdated || publicEvent.Status != order.Status {
 		t.Fatalf("evento público = %+v", publicEvent)
 	}
 	if publicEvent.UpdatedAt != "2026-11-26T20:00:00Z" {
 		t.Fatalf("updatedAt = %q", publicEvent.UpdatedAt)
+	}
+	if publicEvent.CreatedAt != order.CreatedAt.UTC().Format(time.RFC3339) {
+		t.Fatalf("createdAt = %q", publicEvent.CreatedAt)
 	}
 }
 

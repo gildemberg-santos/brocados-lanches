@@ -82,6 +82,7 @@ onMounted(() => {
               <OrderStatusBadge :status="order.status" />
             </span>
             <span class="history-card__date">
+              Realizado em
               <time :datetime="order.createdAt">{{ formatOrderDateTime(order.createdAt) }}</time>
             </span>
             <span class="history-card__summary">

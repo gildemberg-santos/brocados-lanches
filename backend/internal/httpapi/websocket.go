@@ -110,6 +110,7 @@ func newOrderEvent(eventType string, order domain.Order) realtime.Event {
 		PublicID:    order.PublicID,
 		OrderNumber: order.Number,
 		Status:      order.Status,
+		CreatedAt:   order.CreatedAt.UTC().Format(time.RFC3339),
 		UpdatedAt:   order.UpdatedAt.UTC().Format(time.RFC3339),
 	}
 }

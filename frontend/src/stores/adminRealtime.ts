@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, shallowRef, watch } from 'vue'
 
 import { ORDER_STATUS_LABELS, isOrderStatus } from '../features/admin-orders/orderStatus'
+import { formatOrderDateTime } from '../features/admin-orders/format'
 import { playNotificationSound } from '../features/orders/notificationSound'
 import {
   subscribeOrderEvents,
@@ -35,9 +36,11 @@ export const useAdminRealtimeStore = defineStore('adminRealtime', () => {
     seen.add(key)
     const orderNumber = event.orderNumber ? ` #${event.orderNumber}` : ''
     const status = isOrderStatus(event.status) ? ORDER_STATUS_LABELS[event.status] : event.status
+    const createdAt = event.createdAt ? formatOrderDateTime(event.createdAt) : ''
+    const when = createdAt && createdAt !== '—' ? ` · realizado em ${createdAt}` : ''
     notification.value = {
       id: `${key}|${sequence++}`,
-      message: `Pedido${orderNumber}: ${status}`,
+      message: `Pedido${orderNumber}${when}: ${status}`,
     }
     playNotificationSound()
   }

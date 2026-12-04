@@ -14,6 +14,7 @@ export interface OrderEvent {
   publicId?: string
   orderNumber?: number
   status?: string
+  createdAt?: string
   updatedAt?: string
 }
 
@@ -53,6 +54,7 @@ function parseOrderEvent(raw: string): OrderEvent | null {
       publicId: typeof candidate.publicId === 'string' ? candidate.publicId : undefined,
       orderNumber: typeof candidate.orderNumber === 'number' ? candidate.orderNumber : undefined,
       status: typeof candidate.status === 'string' ? candidate.status : undefined,
+      createdAt: typeof candidate.createdAt === 'string' ? candidate.createdAt : undefined,
       updatedAt: typeof candidate.updatedAt === 'string' ? candidate.updatedAt : undefined,
     }
   } catch {

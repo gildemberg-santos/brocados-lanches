@@ -2,6 +2,7 @@
 import EmptyState from '../EmptyState.vue'
 import ErrorState from '../ErrorState.vue'
 import LoadingSkeleton from '../LoadingSkeleton.vue'
+import { formatOrderDateTime } from '../../features/admin-orders/format'
 import type { AdminAuditState } from '../../stores/adminUsers'
 import type { AdminPageMeta } from '../../types/admin'
 import type { AdminAuditLog } from '../../types/adminUsers'
@@ -34,15 +35,7 @@ function label(entity: string): string {
 }
 
 function formatDate(value: string): string {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) {
-    return value
-  }
-  return new Intl.DateTimeFormat('pt-BR', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-    timeZone: 'America/Fortaleza',
-  }).format(date)
+  return formatOrderDateTime(value)
 }
 
 function goToPage(page: number): void {
