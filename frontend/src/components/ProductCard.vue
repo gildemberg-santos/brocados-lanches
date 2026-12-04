@@ -6,6 +6,7 @@ import { useCartStore } from '../stores/cart'
 import type { MenuProduct } from '../types/catalog'
 import PriceText from './PriceText.vue'
 import ProductImage from './ProductImage.vue'
+import ProductQuantityControl from './ProductQuantityControl.vue'
 
 const props = defineProps<{
   product: MenuProduct
@@ -89,31 +90,14 @@ function decrease(): void {
       </div>
     </RouterLink>
 
-    <div
-      v-if="quantityInCart > 0"
+    <ProductQuantityControl
       class="product-card__qty"
-      :aria-label="`${quantityInCart} ${quantityInCart === 1 ? 'item' : 'itens'} de ${product.name} no carrinho`"
-    >
-      <button
-        type="button"
-        class="product-card__qty-btn"
-        :aria-label="`Diminuir ${product.name} no carrinho`"
-        @click="decrease"
-      >
-        −
-      </button>
-      <span class="product-card__qty-value" aria-hidden="true">{{ quantityInCart }}</span>
-      <button
-        type="button"
-        class="product-card__qty-btn"
-        :aria-label="
-          canQuickAdd ? `Aumentar ${product.name} no carrinho` : `Personalizar ${product.name}`
-        "
-        @click="increase"
-      >
-        +
-      </button>
-    </div>
+      :quantity="quantityInCart"
+      :product-name="product.name"
+      :can-quick-add="canQuickAdd"
+      @increase="increase"
+      @decrease="decrease"
+    />
   </article>
 </template>
 
@@ -173,46 +157,6 @@ function decrease(): void {
   top: 8px;
   right: 8px;
   z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--brand-primary);
-  border-radius: 999px;
-  background: var(--bg-primary);
-}
-
-.product-card__qty-btn {
-  display: inline-grid;
-  width: 44px;
-  height: 44px;
-  place-items: center;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text-main);
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.product-card__qty-btn:hover {
-  background: var(--bg-input);
-  color: var(--brand-primary);
-}
-
-.product-card__qty-btn:focus-visible {
-  outline: 2px solid var(--brand-primary);
-  outline-offset: 1px;
-}
-
-.product-card__qty-value {
-  min-width: 24px;
-  color: var(--brand-primary);
-  font-size: var(--font-size-caption);
-  font-weight: 800;
-  text-align: center;
 }
 
 .product-card__body {

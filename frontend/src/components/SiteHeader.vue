@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 
 import AppIcon from './AppIcon.vue'
 import BrandLogo from './BrandLogo.vue'
+import CountBadge from './CountBadge.vue'
 import { useCartStore } from '../stores/cart'
 import { useHealthStore } from '../stores/health'
 
@@ -60,9 +61,7 @@ onUnmounted(() => {
         >
           <span class="site-header__cart-icon">
             <AppIcon name="cart" />
-            <span v-if="cart.count > 0" class="site-header__badge" aria-hidden="true">
-              {{ cart.count }}
-            </span>
+            <CountBadge :count="cart.count" />
           </span>
           <span>Carrinho</span>
         </RouterLink>
@@ -153,24 +152,6 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-}
-
-.site-header__badge {
-  position: absolute;
-  top: -8px;
-  right: -10px;
-  display: inline-grid;
-  min-width: 18px;
-  height: 18px;
-  place-items: center;
-  padding-inline: 4px;
-  border-radius: 999px;
-  background: var(--brand-primary);
-  color: var(--bg-primary);
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 1;
-  box-shadow: 0 0 0 2px var(--bg-surface);
 }
 
 @media (max-width: 767px) {

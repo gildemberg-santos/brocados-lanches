@@ -77,7 +77,7 @@ describe('ProductCard', () => {
     cart.add(makeCatalogProduct({ id: 'product-1' }), {}, [], '', 2)
     await wrapper.vm.$nextTick()
 
-    expect(wrapper.get('.product-card__qty-value').text()).toBe('2')
+    expect(wrapper.get('.product-quantity-control__value').text()).toBe('2')
     expect(wrapper.get('a').attributes('aria-label')).toBe(
       'Ver detalhes de Brocado Cheddar (2 itens no carrinho)',
     )

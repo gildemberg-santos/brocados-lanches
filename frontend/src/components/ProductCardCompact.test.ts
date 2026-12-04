@@ -57,14 +57,14 @@ describe('ProductCardCompact', () => {
     expect(wrapper.classes()).toContain('product-card-compact--sold-out')
   })
 
-  it('shows quantity in cart when the product is already in the cart', async () => {
+  it('shows quantity control when the product is already in the cart', async () => {
     const product = makeProduct({ id: 'product-1' })
     const { wrapper, pinia } = await mountCard(product)
     const cart = useCartStore(pinia)
     cart.add(makeCatalogProduct({ id: 'product-1' }), {}, [], '', 3)
     await wrapper.vm.$nextTick()
 
-    expect(wrapper.text()).toContain('3 no carrinho')
+    expect(wrapper.get('.product-quantity-control__value').text()).toBe('3')
     expect(wrapper.classes()).toContain('product-card-compact--in-cart')
   })
 })

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import AppIcon from './AppIcon.vue'
+import CountBadge from './CountBadge.vue'
 import { useCartStore } from '../stores/cart'
 
 const cart = useCartStore()
@@ -31,9 +32,7 @@ const cartLabel = computed(() => (cart.count > 0 ? `Carrinho, ${cart.count} iten
     >
       <span class="mobile-tab-bar__icon">
         <AppIcon name="cart" :size="22" />
-        <span v-if="cart.count > 0" class="mobile-tab-bar__badge" aria-hidden="true">
-          {{ cart.count }}
-        </span>
+        <CountBadge :count="cart.count" />
       </span>
       <span class="mobile-tab-bar__label">Carrinho</span>
     </RouterLink>
@@ -95,24 +94,6 @@ const cartLabel = computed(() => (cart.count > 0 ? `Carrinho, ${cart.count} iten
 .mobile-tab-bar__label {
   display: block;
   line-height: 1.2;
-}
-
-.mobile-tab-bar__badge {
-  position: absolute;
-  top: -6px;
-  right: -10px;
-  display: inline-grid;
-  min-width: 18px;
-  height: 18px;
-  place-items: center;
-  padding-inline: 4px;
-  border-radius: 999px;
-  background: var(--brand-primary);
-  color: var(--bg-primary);
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 1;
-  box-shadow: 0 0 0 2px var(--bg-surface);
 }
 
 @media (min-width: 768px) {

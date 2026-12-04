@@ -65,13 +65,13 @@ describe('MobileTabBar', () => {
 
     const cartLink = wrapper.get('.mobile-tab-bar__link--cart')
     expect(cartLink.attributes('aria-label')).toBe('Carrinho, 2 itens')
-    expect(cartLink.get('.mobile-tab-bar__badge').text()).toBe('2')
+    expect(cartLink.get('.count-badge').text()).toBe('2')
   })
 
   it('não mostra badge quando o carrinho está vazio', async () => {
     const wrapper = await mountTabBar()
 
-    expect(wrapper.find('.mobile-tab-bar__badge').exists()).toBe(false)
+    expect(wrapper.find('.count-badge').exists()).toBe(false)
     expect(wrapper.get('.mobile-tab-bar__link--cart').attributes('aria-label')).toBe('Carrinho')
   })
 })

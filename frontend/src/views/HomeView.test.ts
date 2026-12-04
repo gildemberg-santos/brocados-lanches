@@ -302,7 +302,7 @@ describe('HomeView', () => {
       expect(wrapper.get('.home-hero__spotlight').attributes('href')).toBe('/produto/combo')
       expect(wrapper.get('.home-hero__spotlight-label').text()).toContain('1/2')
       expect(wrapper.findAll('.home-hero__dot')).toHaveLength(2)
-      expect(wrapper.findAll('.featured-grid > a')).toHaveLength(2)
+      expect(wrapper.findAll('.featured-grid .product-card-compact__link')).toHaveLength(2)
 
       vi.advanceTimersByTime(HERO_ROTATION_INTERVAL_MS)
       await nextTick()
