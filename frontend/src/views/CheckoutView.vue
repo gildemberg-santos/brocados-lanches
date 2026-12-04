@@ -322,12 +322,12 @@ async function submit(): Promise<void> {
       clearCheckoutPreferences()
       savedPreferences.value = null
     }
-    cart.clear()
     await router.push({
       name: 'order',
       params: { publicId: created.publicId },
       state: { whatsappUrl: created.whatsappUrl },
     })
+    cart.clear()
   } catch (error: unknown) {
     if (isQuoteOutdatedError(error)) {
       // O servidor não gravou nada: recota para que o total da tela volte a
@@ -344,10 +344,10 @@ async function submit(): Promise<void> {
       // O novo total pode invalidar o troco informado para dinheiro.
       errors.value = validateCheckoutForm(form.value, quoteTotalCents.value)
       if (Object.keys(errors.value).length > 0) {
-        submitError.value = 'O total mudou. Revise os dados do pedido e tente novamente.'
+        submitError.value = 'O total foi atualizado. Revise os dados do pedido e tente novamente.'
         return
       }
-      submitError.value = 'O total mudou. Revise o pedido e tente novamente.'
+      submitError.value = 'O total foi atualizado. Envie o pedido novamente para confirmar.'
     } else {
       submitError.value = checkoutApiMessage(error)
     }
