@@ -47,6 +47,24 @@ describe('useAdminRealtimeStore', () => {
     expect(mockedPlayNotificationSound).toHaveBeenCalledTimes(1)
   })
 
+  it('inclui data e hora de realização na notificação quando disponível', () => {
+    const store = useAdminRealtimeStore()
+    store.start()
+
+    emit({
+      type: 'order.updated',
+      orderId: 'order-1',
+      orderNumber: 99,
+      status: 'ready',
+      createdAt: '2026-12-04T21:30:00Z',
+      updatedAt: '2026-12-04T21:45:00Z',
+    })
+
+    expect(store.notification?.message).toBe(
+      'Pedido #99 · realizado em 04/12/2026 às 18:30: Pronto',
+    )
+  })
+
   it('deduplica evento repetido e eco de ação local', () => {
     const store = useAdminRealtimeStore()
     store.start()

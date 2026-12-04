@@ -159,6 +159,40 @@ describe('CustomerOrderNotifications', () => {
     expect(stop).toHaveBeenCalled()
   })
 
+  it('inclui data e hora de realização na notificação quando o evento traz createdAt', async () => {
+    mockedFetchOrderHistory.mockResolvedValue({
+      data: [
+        {
+          orderNumber: 1042,
+          publicId: 'public-1',
+          status: 'confirmed',
+          fulfillment: 'delivery',
+          items: [],
+          subtotalCents: 0,
+          deliveryFeeCents: 0,
+          totalCents: 0,
+          createdAt: '2026-11-27T10:00:00Z',
+          updatedAt: '2026-11-27T10:00:00Z',
+        },
+      ],
+      meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
+    })
+
+    const { wrapper } = await mountComponent('/cardapio')
+    emit('public-1', {
+      type: 'order.updated',
+      publicId: 'public-1',
+      orderNumber: 99,
+      status: 'ready',
+      createdAt: '2026-12-04T21:30:00Z',
+      updatedAt: '2026-12-04T21:45:00Z',
+    })
+    await flushPromises()
+
+    expect(wrapper.get('.status-toast').text()).toContain('realizado em 04/12/2026 às 18:30')
+    expect(wrapper.get('.status-toast').text()).toContain('Pedido #99')
+  })
+
   it('não faz nada quando não há token de histórico', async () => {
     mockedLoadOrderAccessToken.mockReturnValue(null)
 

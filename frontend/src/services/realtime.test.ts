@@ -69,7 +69,7 @@ describe('subscribeOrderEvents', () => {
     socket.emitMessage('null')
     socket.emitMessage('{"status":"ready"}')
     socket.emitMessage(
-      '{"type":"order.updated","orderNumber":42,"status":"ready","updatedAt":"2026-11-26T20:00:00Z"}',
+      '{"type":"order.updated","orderNumber":42,"status":"ready","createdAt":"2026-11-26T19:00:00Z","updatedAt":"2026-11-26T20:00:00Z"}',
     )
 
     expect(events).toEqual([
@@ -79,6 +79,7 @@ describe('subscribeOrderEvents', () => {
         publicId: undefined,
         orderNumber: 42,
         status: 'ready',
+        createdAt: '2026-11-26T19:00:00Z',
         updatedAt: '2026-11-26T20:00:00Z',
       },
     ])

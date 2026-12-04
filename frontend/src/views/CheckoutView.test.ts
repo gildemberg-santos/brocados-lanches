@@ -786,6 +786,8 @@ describe('CheckoutView', () => {
     const [request, key] = mockedCreateOrder.mock.calls[0]
     expect(request.payment.changeForCents).toBe(5000)
     expect(request.saveCustomerProfile).toBe(true)
+    expect(request).not.toHaveProperty('paymentMethod')
+    expect(request.payment.method).toBe('cash')
     expect(key.length).toBeGreaterThanOrEqual(16)
     expect(cart.isEmpty).toBe(true)
     expect(router.currentRoute.value.name).toBe('order')

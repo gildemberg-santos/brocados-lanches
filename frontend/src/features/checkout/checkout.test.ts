@@ -109,6 +109,25 @@ describe('checkout', () => {
     expect('paymentMethod' in request).toBe(false)
   })
 
+  it('builds a pix create request without top-level paymentMethod', () => {
+    const form = {
+      ...initialCheckoutForm,
+      zoneId: 'zona-1',
+      customerName: 'Maria Silva',
+      phone: '(85) 99999-9999',
+      street: 'Rua das Flores',
+      number: '450',
+      district: 'Tapera',
+      zipCode: '61700000',
+      paymentMethod: 'pix' as const,
+    }
+
+    const request = buildCreateOrderRequest([item], form, 6200)
+
+    expect(request.payment).toEqual({ method: 'pix' })
+    expect('paymentMethod' in request).toBe(false)
+  })
+
   it('builds a request even when the profile omitted optional address fields', () => {
     const form = {
       ...initialCheckoutForm,
