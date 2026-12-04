@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { playNotificationSound } from '../../features/orders/notificationSound'
 import { fetchAdminOrder, updateAdminOrderStatus } from '../../services/adminOrders'
 import { subscribeOrderEvents, type OrderEvent } from '../../services/realtime'
+import { useAdminRealtimeStore } from '../../stores/adminRealtime'
 import AdminOrderDetailView from './AdminOrderDetailView.vue'
 
 vi.mock('../../features/orders/notificationSound', () => ({
@@ -91,15 +92,18 @@ describe('AdminOrderDetailView', () => {
     await router.push('/admin/pedidos/order-1')
     await router.isReady()
 
+    const realtime = useAdminRealtimeStore()
+    realtime.start()
+
     const wrapper = mount(AdminOrderDetailView, { global: { plugins: [router] } })
     await flushPromises()
-    return wrapper
+    return { wrapper, realtime }
   }
 
   it('mostra snapshot, cliente, itens e histórico', async () => {
     mockedDetail.mockResolvedValue(detail)
 
-    const wrapper = await mountView()
+    const { wrapper } = await mountView()
 
     expect(wrapper.text()).toContain('Pedido ')
     expect(wrapper.text()).toContain('1042')
@@ -115,7 +119,7 @@ describe('AdminOrderDetailView', () => {
     mockedDetail
       .mockResolvedValueOnce(detail)
       .mockResolvedValueOnce({ ...detail, status: 'preparing' })
-    const wrapper = await mountView()
+    const { wrapper } = await mountView()
 
     expect(mockedSubscribeOrderEvents).toHaveBeenCalledWith(
       '/api/v1/admin/orders/events',
@@ -132,14 +136,20 @@ describe('AdminOrderDetailView', () => {
     expect(wrapper.text()).toContain('Em preparo')
   })
 
-  it('avisa com toast e som somente quando o status deste pedido muda', async () => {
+  it('notifica globalmente qualquer pedido e recarrega só o detalhe aberto', async () => {
     mockedDetail.mockResolvedValue(detail)
-    const wrapper = await mountView()
+    const { realtime } = await mountView()
 
     emitOrderEvent({ type: 'connected' })
-    emitOrderEvent({ type: 'order.updated', orderId: 'outro-pedido', status: 'ready' })
-    expect(wrapper.find('.status-toast').exists()).toBe(false)
-    expect(mockedPlayNotificationSound).not.toHaveBeenCalled()
+    emitOrderEvent({
+      type: 'order.updated',
+      orderId: 'outro-pedido',
+      orderNumber: 2000,
+      status: 'ready',
+      updatedAt: '2026-11-27T11:59:00Z',
+    })
+    expect(realtime.notification?.message).toContain(`Pedido #${2000}: Pronto`)
+    expect(mockedPlayNotificationSound).toHaveBeenCalledTimes(1)
 
     mockedDetail.mockResolvedValue({ ...detail, status: 'preparing' })
     emitOrderEvent({
@@ -151,8 +161,8 @@ describe('AdminOrderDetailView', () => {
     })
     await flushPromises()
 
-    expect(wrapper.get('.status-toast').text()).toContain(`Pedido #${1042}: Em preparo`)
-    expect(mockedPlayNotificationSound).toHaveBeenCalledTimes(1)
+    expect(realtime.notification?.message).toContain(`Pedido #${1042}: Em preparo`)
+    expect(mockedPlayNotificationSound).toHaveBeenCalledTimes(2)
   })
 
   it('mostra o resumo do perfil de conveniência quando o cliente é recorrente', async () => {
@@ -171,7 +181,7 @@ describe('AdminOrderDetailView', () => {
       },
     })
 
-    const wrapper = await mountView()
+    const { wrapper } = await mountView()
 
     expect(wrapper.get('#order-profile-title').text()).toBe('Cliente recorrente')
     expect(wrapper.text()).toContain('Pedidos com este telefone')
@@ -192,7 +202,7 @@ describe('AdminOrderDetailView', () => {
       },
     })
 
-    const wrapper = await mountView()
+    const { wrapper } = await mountView()
 
     expect(wrapper.text()).toContain('Perfil desativado por solicitação do cliente')
   })
@@ -201,7 +211,7 @@ describe('AdminOrderDetailView', () => {
     mockedDetail.mockResolvedValue(detail)
     mockedUpdate.mockResolvedValue({ ...detail, status: 'confirmed' })
 
-    const wrapper = await mountView()
+    const { wrapper, realtime } = await mountView()
     const button = wrapper.findAll('button').find((item) => item.text() === 'Confirmar pedido')
     if (!button) throw new Error('Botão de confirmação não encontrado')
     await button.trigger('click')
@@ -210,15 +220,16 @@ describe('AdminOrderDetailView', () => {
     expect(mockedUpdate).toHaveBeenCalledWith('order-1', { status: 'confirmed' })
     expect(wrapper.get('.admin-page__success').text()).toContain('Status do pedido atualizado')
     expect(wrapper.text()).toContain('Confirmado')
-    expect(wrapper.get('.status-toast').text()).toContain('Confirmado')
+    expect(realtime.notification?.message).toContain('Confirmado')
     expect(mockedPlayNotificationSound).toHaveBeenCalledTimes(1)
 
     mockedDetail.mockResolvedValue({ ...detail, status: 'confirmed' })
     emitOrderEvent({
       type: 'order.updated',
       orderId: 'order-1',
+      orderNumber: 1042,
       status: 'confirmed',
-      updatedAt: '2026-11-27T12:10:00Z',
+      updatedAt: '2026-11-22T02:30:00Z',
     })
     await flushPromises()
     expect(mockedPlayNotificationSound).toHaveBeenCalledTimes(1)
@@ -227,7 +238,7 @@ describe('AdminOrderDetailView', () => {
   it('mostra erro amigável quando o detalhe não carrega', async () => {
     mockedDetail.mockRejectedValue(new Error('boom'))
 
-    const wrapper = await mountView()
+    const { wrapper } = await mountView()
 
     expect(wrapper.text()).toContain('Não foi possível carregar os pedidos')
   })

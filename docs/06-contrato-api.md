@@ -808,9 +808,9 @@ GET /api/v1/admin/orders?status=pending&from=2026-11-18T00:00:00Z&to=2026-11-19T
 ```
 
 - Parâmetros: `page` (padrão `1`), `pageSize` (padrão `20`, máximo `100`), `sort` (padrão `createdAt`) e `order` (`asc` ou `desc`, padrão `desc`).
-- Filtros: `status`, `from`, `to` (RFC 3339 UTC), `fulfillment` (`delivery`/`pickup`) e `q` (número ou dígitos do telefone; aceita o telefone mascarado da fila).
+- Filtros: `status`, `from`, `to` (RFC 3339 UTC), `fulfillment` (`delivery`/`pickup`) e `q` (número ou dígitos do telefone; aceita o telefone formatado exibido na fila).
 - Ordenação allowlist: `createdAt`, `number`, `status`, `totalCents`. Qualquer outro campo retorna `422 VALIDATION_ERROR`.
-- A fila devolve `customerName` com iniciais e `phone` com os últimos quatro dígitos (`****8708`); o detalhe completo exige sessão e inclui snapshot, cliente, endereço, zona, pagamento, itens e `statusHistory`.
+- A fila devolve `customerName`, `phone`, `items[]` com `name`, `quantity` e `lineTotalCents`, além de `itemCount`, subtotais e total, para identificação rápida no painel autenticado; o detalhe completo inclui snapshot, cliente, endereço, zona, pagamento, itens completos e `statusHistory`.
 - Quando existe perfil de conveniência para o telefone do pedido, o detalhe inclui `customerProfile` com `name`, `phone`, `orderCount`, `lastOrderAt`, `address`, `fulfillment`, `zoneName`, `paymentMethod`, `optedOut`, `updatedAt` e `retainedUntil`. A chave normalizada `phoneKey` nunca é devolvida. Falha na leitura do perfil não falha o detalhe do pedido.
 - A única consulta pública por telefone é `POST /customers/profile` (§5.1), restrita à conveniência do checkout; histórico e contagem de pedidos de terceiros continuam apenas no detalhe administrativo autenticado. O histórico do próprio cliente é consultado por token opaco em `GET /orders/history` (§8.1), sem telefone.
 - Dados pessoais só para admin autenticado; não vão para log nem para auditoria.

@@ -21,8 +21,8 @@ type AdminOrderListQuery struct {
 	Search      string
 }
 
-// AdminOrderListItem é a visão da fila. Os dados do cliente já chegam mascarados
-// ao handler, para que a listagem nunca exponha PII completa por acidente.
+// AdminOrderListItem é a visão da fila administrativa. O painel é autenticado,
+// então a lista expõe os dados necessários para identificar e operar o pedido.
 type AdminOrderListItem struct {
 	ID               string
 	Number           int64
@@ -32,6 +32,7 @@ type AdminOrderListItem struct {
 	CustomerName     string
 	Phone            string
 	ItemCount        int
+	Items            []AdminOrderListItemLine
 	SubtotalCents    int64
 	DeliveryFeeCents int64
 	TotalCents       int64
@@ -39,17 +40,34 @@ type AdminOrderListItem struct {
 	UpdatedAt        time.Time
 }
 
-// NewAdminOrderListItem converte um pedido para a visão mascarada da fila.
+// AdminOrderListItemLine resume um item do pedido para identificação rápida na
+// fila, sem expor observações livres do cliente.
+type AdminOrderListItemLine struct {
+	Name           string
+	Quantity       int
+	LineTotalCents int64
+}
+
+// NewAdminOrderListItem converte um pedido para a visão da fila administrativa.
 func NewAdminOrderListItem(order Order) AdminOrderListItem {
+	items := make([]AdminOrderListItemLine, 0, len(order.Items))
+	for _, item := range order.Items {
+		items = append(items, AdminOrderListItemLine{
+			Name:           item.Name,
+			Quantity:       item.Quantity,
+			LineTotalCents: item.LineTotalCents,
+		})
+	}
 	return AdminOrderListItem{
 		ID:               order.ID,
 		Number:           order.Number,
 		PublicID:         order.PublicID,
 		Status:           order.Status,
 		Fulfillment:      order.Fulfillment,
-		CustomerName:     MaskName(order.Customer.Name),
-		Phone:            MaskPhone(order.Customer.Phone),
+		CustomerName:     order.Customer.Name,
+		Phone:            order.Customer.Phone,
 		ItemCount:        len(order.Items),
+		Items:            items,
 		SubtotalCents:    order.SubtotalCents,
 		DeliveryFeeCents: order.DeliveryFeeCents,
 		TotalCents:       order.TotalCents,

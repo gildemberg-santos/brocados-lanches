@@ -230,7 +230,7 @@ func (r *OrderRepository) AdminDeleteOrder(ctx context.Context, id string, audit
 }
 
 // phoneDigits extrai apenas dígitos para que a busca funcione com o telefone
-// formatado ou mascarado exibido na fila.
+// formatado exibido na fila.
 func phoneDigits(value string) string {
 	var builder strings.Builder
 	for _, character := range value {

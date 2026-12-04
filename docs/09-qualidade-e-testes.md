@@ -93,7 +93,7 @@ make test-e2e          # Playwright com API isolada em brocados_test
 | Catálogo admin (API) | Criar/editar/desativar, centavos, slug único, paginação, allowlist de ordenação, 401/403/CSRF, auditoria | US-022, US-062–US-064 |
 | Catálogo admin (painel) | Lista/filtro/paginação, formulários, slug, reais → centavos, opções, adicionais, estados de carregamento/vazio/erro | US-062–US-064 |
 | Loja admin (API e painel) | Horários válidos/não sobrepostos, E.164, kill switch, PATCH parcial, auditoria sem PII; formulário com validação por campo | US-065 |
-| Pedidos admin | Filtros, paginação, detalhe, PII mascarada; fila e detalhe no painel com estados de carregamento/vazio/erro | US-070, US-071 |
+| Pedidos admin | Filtros, paginação, detalhe, cliente, contato, itens e valores; fila e detalhe no painel com estados de carregamento/vazio/erro | US-070, US-071 |
 | Status | Todas as transições válidas e inválidas, motivo, concorrência; ações contextuais e confirmação no painel | US-072 |
 | Exclusão manual | 204 após remoção, 404 para ID inválido/removido, 403 para operator, qualquer status, auditoria sem PII, sem webhook, evento só no painel, confirmação e erro amigável na fila | US-077, D-051 |
 | Auditoria | Mutação gera log, owner lê, sem PII | US-073 |
@@ -295,12 +295,15 @@ Estes cenários precisam existir em teste automatizado e, quando possível, em E
 - **Quando** a exclusão é persistida.
 - **Então** chega `order.deleted` sem PII; o canal público não recebe o sinal e o acompanhamento passa a devolver `404`.
 
-### 5.27 Notificação visual e sonora de status (D-052)
+### 5.27 Notificação visual e sonora de status (D-052, D-060)
 
-- **Dado** acompanhamento público, fila ou detalhe do painel com pedido já carregado.
+- **Dado** qualquer tela administrativa autenticada com o `AdminShell` montado.
 - **Quando** chega `order.updated` com status diferente do conhecido.
-- **Então** aparece `StatusToast` com número e novo status, o som é tocado uma vez e o refetch HTTP atualiza a tela.
-- **Dado** mensagem `connected`, reconexão, carga inicial, pedido de outra tela ou evento repetido.
+- **Então** aparece `StatusToast` com número e novo status, o som é tocado uma vez e a tela que exibe o pedido refaz o GET necessário.
+- **Dado** cliente em qualquer tela pública com pedido aberto neste navegador.
+- **Quando** o pedido aberto muda de status em outro lugar.
+- **Então** o cliente recebe toast e som sem precisar estar na tela de acompanhamento; se estiver na tela `/pedido/:publicId` daquele pedido, a assinatura própria evita duplicação.
+- **Dado** mensagem `connected`, reconexão, carga inicial, status já conhecido ou evento repetido.
 - **Quando** o cliente processa o sinal.
 - **Então** nenhum toast nem som é disparado.
 - **Dado** operador que confirma uma transição no detalhe.
@@ -655,7 +658,7 @@ O backend usa `golangci-lint` v2 quando instalado; sem ele, `make lint` faz apen
 | US-063 | `AdminCatalogForm` + views de categorias/adicionais no Vitest |
 | US-064 | `AdminZonesView` no Vitest; conversão de taxa em centavos |
 | US-065 | `AdminStoreView` no Vitest; validação de horários/E.164 + API |
-| US-070 | Filtros/paginação no service + repository + handler; PII mascarada |
+| US-070 | Filtros/paginação no service + repository + handler; cliente, contato e itens na fila |
 | US-071 | Detalhe no repository + handler com snapshot completo |
 | US-072 | Matriz de status no domínio + CAS/auditoria no repository + handler + E2E de transição inválida |
 | US-082 | axe + teste de teclado |

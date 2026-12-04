@@ -1,5 +1,5 @@
 import type { CartItem, CartLine } from '../../types/cart'
-import type { CatalogProduct } from '../../types/catalog'
+import type { CatalogProduct, MenuProduct } from '../../types/catalog'
 import { calculateConfiguredPriceCents, validateOptionGroup } from '../catalog/customization'
 import type { OptionSelections } from '../catalog/customization'
 
@@ -26,7 +26,7 @@ export function createCartKey(
 }
 
 function sanitizeSelections(
-  product: CatalogProduct,
+  product: MenuProduct,
   selections: OptionSelections,
 ): OptionSelections | null {
   const sanitized: OptionSelections = {}
@@ -47,7 +47,7 @@ function sanitizeSelections(
   return sanitized
 }
 
-function sanitizeAddonIds(product: CatalogProduct, addonIds: string[]): string[] | null {
+function sanitizeAddonIds(product: MenuProduct, addonIds: string[]): string[] | null {
   const availableIds = new Set(
     product.addons.filter((addon) => addon.available).map((addon) => addon.id),
   )
@@ -57,7 +57,7 @@ function sanitizeAddonIds(product: CatalogProduct, addonIds: string[]): string[]
 }
 
 export function createCartItem(
-  product: CatalogProduct,
+  product: MenuProduct,
   selections: OptionSelections,
   addonIds: string[],
   note: string,

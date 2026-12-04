@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
 
+import AppIcon from './AppIcon.vue'
 import PriceText from './PriceText.vue'
 
 defineProps<{
@@ -11,7 +12,7 @@ defineProps<{
 
 <template>
   <RouterLink class="cart-summary-bar" :to="{ name: 'cart' }" data-testid="mobile-cart-bar">
-    <span class="cart-summary-bar__count">Ver carrinho ({{ count }})</span>
+    <span class="cart-summary-bar__count"><AppIcon name="cart" />Ver carrinho ({{ count }})</span>
     <PriceText :value-cents="subtotalCents" />
   </RouterLink>
 </template>
@@ -42,6 +43,12 @@ defineProps<{
 
 .cart-summary-bar:hover {
   background: var(--brand-hover);
+}
+
+.cart-summary-bar__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .cart-summary-bar :deep(.price-text) {

@@ -1,19 +1,33 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 
+import { useCartStore } from '../stores/cart'
 import type { MenuProduct } from '../types/catalog'
 import PriceText from './PriceText.vue'
 import ProductImage from './ProductImage.vue'
 
-defineProps<{
+const props = defineProps<{
   product: MenuProduct
 }>()
+
+const cart = useCartStore()
+
+const quantityInCart = computed(() =>
+  cart.items.reduce(
+    (total, item) => (item.productId === props.product.id ? total + item.quantity : total),
+    0,
+  ),
+)
 </script>
 
 <template>
   <RouterLink
     class="product-card-compact"
-    :class="{ 'product-card-compact--sold-out': !product.available }"
+    :class="{
+      'product-card-compact--sold-out': !product.available,
+      'product-card-compact--in-cart': quantityInCart > 0,
+    }"
     :to="{ name: 'product', params: { slug: product.slug } }"
   >
     <span class="product-card-compact__media">
@@ -30,6 +44,9 @@ defineProps<{
       <span class="product-card-compact__footer">
         <PriceText :value-cents="product.priceCents" />
         <span v-if="!product.available" class="product-card-compact__badge">Esgotado</span>
+        <span v-if="quantityInCart > 0" class="product-card-compact__cart-badge" aria-hidden="true">
+          {{ quantityInCart }} no carrinho
+        </span>
       </span>
     </span>
   </RouterLink>
@@ -51,6 +68,10 @@ defineProps<{
 }
 
 .product-card-compact:hover {
+  border-color: var(--brand-primary);
+}
+
+.product-card-compact--in-cart {
   border-color: var(--brand-primary);
 }
 
@@ -87,6 +108,7 @@ defineProps<{
 
 .product-card-compact__footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -95,6 +117,12 @@ defineProps<{
   color: var(--status-error);
   font-size: var(--font-size-caption);
   font-weight: 700;
+}
+
+.product-card-compact__cart-badge {
+  color: var(--brand-primary);
+  font-size: var(--font-size-caption);
+  font-weight: 800;
 }
 
 .product-card-compact--sold-out {

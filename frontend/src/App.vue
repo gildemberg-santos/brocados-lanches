@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 
+import CustomerOrderNotifications from './components/CustomerOrderNotifications.vue'
 import MobileTabBar from './components/MobileTabBar.vue'
 import SiteFooter from './components/SiteFooter.vue'
 import SiteHeader from './components/SiteHeader.vue'
@@ -39,6 +40,7 @@ const footerBottomSpace = computed<'none' | 'tab' | 'cart'>(() => {
     aria-hidden="true"
   />
   <MobileTabBar v-if="showTabBar" />
+  <CustomerOrderNotifications v-if="!isAdminRoute" />
 </template>
 
 <style scoped>

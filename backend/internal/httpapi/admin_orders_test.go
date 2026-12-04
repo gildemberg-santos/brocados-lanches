@@ -103,7 +103,7 @@ func adminOrderDetailFixture() domain.Order {
 	}
 }
 
-func TestAdminListOrdersParsesFiltersAndReturnsMaskedList(t *testing.T) {
+func TestAdminListOrdersParsesFiltersAndReturnsList(t *testing.T) {
 	orders := &fakeAdminOrdersHandlerService{item: domain.NewAdminOrderListItem(adminOrderDetailFixture())}
 	router := newAdminOrdersTestRouter(newAdminOperatorAuth(), orders)
 
@@ -126,8 +126,14 @@ func TestAdminListOrdersParsesFiltersAndReturnsMaskedList(t *testing.T) {
 	if err := json.Unmarshal(response.Body.Bytes(), &envelope); err != nil {
 		t.Fatalf("decode response: %v", err)
 	}
-	if len(envelope.Data) != 1 || envelope.Data[0].CustomerName != "M*** S***" || envelope.Data[0].Phone != "****8708" {
+	if len(envelope.Data) != 1 || envelope.Data[0].CustomerName != "Maria Silva" || envelope.Data[0].Phone != "+5585992358708" {
 		t.Fatalf("data = %+v", envelope.Data)
+	}
+	if envelope.Data[0].ItemCount != 1 || len(envelope.Data[0].Items) != 1 {
+		t.Fatalf("items = count:%d %+v", envelope.Data[0].ItemCount, envelope.Data[0].Items)
+	}
+	if envelope.Data[0].Items[0].Name != "Burguer" || envelope.Data[0].Items[0].Quantity != 1 || envelope.Data[0].Items[0].LineTotalCents != 2300 {
+		t.Errorf("item = %+v", envelope.Data[0].Items[0])
 	}
 	if envelope.Meta.Total != 1 || envelope.Meta.TotalPages != 1 || envelope.Meta.PageSize != 10 {
 		t.Errorf("meta = %+v", envelope.Meta)

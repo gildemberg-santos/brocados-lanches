@@ -329,7 +329,7 @@ E6 (admin auth/catálogo) pode começar em paralelo a E2/E3, mas E7 depende de E
 
 | ID | História | Prioridade | Tam. | Depende de | Aceite |
 |---|---|---|---|---|---|
-| US-070 | Fila de pedidos | P0 | G | US-040, US-060 | **Concluída** — API com lista/filtros/paginação e painel com busca, filtros, paginação e PII mascarado |
+| US-070 | Fila de pedidos | P0 | G | US-040, US-060 | **Concluída** — API com lista/filtros/paginação e painel com busca, filtros, paginação, cliente, contato, itens e valores |
 | US-071 | Detalhe do pedido | P0 | M | US-070 | **Concluída** — API e tela com snapshot, cliente, endereço, pagamento e histórico |
 | US-072 | Transições de status | P0 | G | US-071 | **Concluída** — Matriz válida, `409` inválido, motivo de cancelamento, auditoria e ações contextuais no painel |
 | US-073 | Auditoria | P1 | M | US-072 | **Concluída** — Owner consulta mutações sem PII; filtros por ator/entidade/ação/data; tela somente leitura e testes |
@@ -338,6 +338,7 @@ E6 (admin auth/catálogo) pode começar em paralelo a E2/E3, mas E7 depende de E
 | US-076 | Seleção de eventos do webhook | P2 | S | US-075 | **Concluída** — Owner habilita criação e cada status mapeado no painel; servidor valida e filtra o disparo, configuração antiga continua enviando todos e cabeçalho permanece genérico; D-048 |
 | US-077 | Exclusão manual de pedido | P2 | S | US-070 | **Concluída** — Owner exclui fisicamente qualquer pedido na fila após confirmação; API responde `204`, auditoria sem PII e evento `order.deleted` apenas no painel; D-051 |
 | US-078 | Notificação visual e sonora de status | P2 | S | US-074 | **Concluída** — Mudança real de status gera `StatusToast` e som curto no acompanhamento e no painel; conexão, carga inicial e duplicatas silenciosas; D-052 |
+| US-079 | Notificações globais de pedido | P2 | M | US-074, US-078 | **Concluída** — AdminShell centraliza uma conexão WebSocket e `StatusToast` em todas as telas do painel; cliente monitora pedidos abertos por token em todas as telas públicas e notifica mudanças reais de status sem duplicar a tela de acompanhamento; D-060 |
 
 **Tarefas técnicas:**
 
@@ -355,6 +356,7 @@ E6 (admin auth/catálogo) pode começar em paralelo a E2/E3, mas E7 depende de E
 - [x] Persistir e validar a seleção de eventos, filtrar o notificador e expor checkboxes no painel owner-only (US-076).
 - [x] Excluir pedido no banco com confirmação no painel, auditoria mínima e evento administrativo sem PII (US-077).
 - [x] Notificar mudança real de status com toast acessível e som gerado no navegador, sem aviso em conexão ou duplicata (US-078).
+- [x] Centralizar a conexão administrativa no shell e monitorar pedidos abertos no cliente em todas as telas públicas, com dedupe e sem duplicar o acompanhamento aberto (US-079).
 
 ---
 

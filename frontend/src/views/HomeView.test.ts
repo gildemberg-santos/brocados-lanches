@@ -198,18 +198,7 @@ describe('HomeView', () => {
   it('shows the persistent cart bar with count and subtotal when the cart has items', async () => {
     const { wrapper } = await mountHome()
     const cart = useCartStore()
-    cart.add(
-      {
-        ...makeProduct({ id: 'product-1', priceCents: 2300 }),
-        categoryId: 'category-1',
-        categoryName: 'Hambúrgueres',
-        categorySlug: 'hamburgueres',
-      },
-      {},
-      [],
-      '',
-      2,
-    )
+    cart.add(makeProduct({ id: 'product-1', priceCents: 2300 }), {}, [], '', 2)
     await flushPromises()
 
     const bar = wrapper.get('[data-testid="mobile-cart-bar"]')

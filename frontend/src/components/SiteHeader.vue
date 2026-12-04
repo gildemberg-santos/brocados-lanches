@@ -2,6 +2,8 @@
 import { computed, onMounted, onUnmounted } from 'vue'
 import { RouterLink } from 'vue-router'
 
+import AppIcon from './AppIcon.vue'
+import BrandLogo from './BrandLogo.vue'
 import { useCartStore } from '../stores/cart'
 import { useHealthStore } from '../stores/health'
 
@@ -36,25 +38,33 @@ onUnmounted(() => {
     </p>
     <div class="site-header__inner">
       <RouterLink class="site-header__brand" to="/" aria-label="Brocados Lanches, início">
+        <BrandLogo :size="30" />
         <span class="site-header__brand-name">BROCADOS</span>
         <span class="site-header__brand-accent">LANCHES</span>
       </RouterLink>
 
       <nav class="site-header__nav" aria-label="Navegação principal">
-        <RouterLink class="site-header__link" to="/">Início</RouterLink>
-        <RouterLink class="site-header__link" to="/cardapio">Cardápio</RouterLink>
+        <RouterLink class="site-header__link" to="/"
+          ><AppIcon name="home" /><span>Início</span></RouterLink
+        >
+        <RouterLink class="site-header__link" to="/cardapio"
+          ><AppIcon name="menu" /><span>Cardápio</span></RouterLink
+        >
         <RouterLink class="site-header__link site-header__link--orders" to="/meus-pedidos">
-          Pedidos
+          <AppIcon name="orders" /><span>Pedidos</span>
         </RouterLink>
         <RouterLink
           class="site-header__link site-header__link--cart"
           to="/carrinho"
           :aria-label="cart.count > 0 ? `Carrinho, ${cart.count} itens` : 'Carrinho'"
         >
-          Carrinho
-          <span v-if="cart.count > 0" class="site-header__badge" aria-hidden="true">
-            {{ cart.count }}
+          <span class="site-header__cart-icon">
+            <AppIcon name="cart" />
+            <span v-if="cart.count > 0" class="site-header__badge" aria-hidden="true">
+              {{ cart.count }}
+            </span>
           </span>
+          <span>Carrinho</span>
         </RouterLink>
       </nav>
     </div>
@@ -125,6 +135,7 @@ onUnmounted(() => {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
+  gap: 6px;
   padding: 8px 12px;
   border-radius: 999px;
   color: var(--text-sub);
@@ -137,20 +148,29 @@ onUnmounted(() => {
   color: var(--text-main);
 }
 
-.site-header__link--cart {
-  gap: 6px;
+.site-header__cart-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .site-header__badge {
+  position: absolute;
+  top: -8px;
+  right: -10px;
   display: inline-grid;
-  min-width: 24px;
-  height: 24px;
+  min-width: 18px;
+  height: 18px;
   place-items: center;
+  padding-inline: 4px;
   border-radius: 999px;
   background: var(--brand-primary);
   color: var(--bg-primary);
-  font-size: var(--font-size-caption);
+  font-size: 11px;
   font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 0 0 2px var(--bg-surface);
 }
 
 @media (max-width: 767px) {

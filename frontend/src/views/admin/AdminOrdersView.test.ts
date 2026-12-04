@@ -1,4 +1,4 @@
-import { mount, flushPromises } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { defineComponent, h } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -9,6 +9,7 @@ import { deleteAdminOrder, fetchAdminOrders } from '../../services/adminOrders'
 import { ApiError } from '../../services/http'
 import { subscribeOrderEvents, type OrderEvent } from '../../services/realtime'
 import { useAdminAuthStore } from '../../stores/adminAuth'
+import { useAdminRealtimeStore } from '../../stores/adminRealtime'
 import AdminOrdersView from './AdminOrdersView.vue'
 
 vi.mock('../../features/orders/notificationSound', () => ({
@@ -37,9 +38,13 @@ const listItem = {
   publicId: 'abc123',
   status: 'pending',
   fulfillment: 'delivery' as const,
-  customerName: 'M*** S***',
-  phone: '****8708',
+  customerName: 'Maria Silva',
+  phone: '+558599998708',
   itemCount: 2,
+  items: [
+    { name: 'X-Bacon', quantity: 1, lineTotalCents: 3100 },
+    { name: 'Refrigerante', quantity: 1, lineTotalCents: 2300 },
+  ],
   subtotalCents: 5400,
   deliveryFeeCents: 800,
   totalCents: 6200,
@@ -73,25 +78,32 @@ describe('AdminOrdersView', () => {
     router.push('/admin/pedidos')
     await router.isReady()
 
+    const realtime = useAdminRealtimeStore()
+    realtime.start()
+
     const wrapper = mount(AdminOrdersView, {
       global: { plugins: [router] },
     })
     await flushPromises()
-    return wrapper
+    return { wrapper, realtime }
   }
 
-  it('mostra a fila mascarada com link para o detalhe', async () => {
+  it('mostra a fila com cliente, contato, itens e valores', async () => {
     mockedList.mockResolvedValue({
       data: [listItem],
       meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
     })
 
-    const wrapper = await mountView()
+    const { wrapper } = await mountView()
 
     expect(wrapper.text()).toContain('1042')
-    expect(wrapper.text()).toContain('M*** S*** · ****8708')
+    expect(wrapper.text()).toContain('Maria Silva · +558599998708')
     expect(wrapper.text()).toContain('Pendente')
-    expect(wrapper.text()).toContain('R$ 62,00')
+    expect(wrapper.text()).toContain('62,00')
+    expect(wrapper.text()).toContain('1x X-Bacon')
+    expect(wrapper.text()).toContain('1x Refrigerante')
+    expect(wrapper.text()).toContain('31,00')
+    expect(wrapper.text()).toContain('23,00')
     expect(
       wrapper
         .findAll('a[href="/admin/pedidos/order-1"]')
@@ -99,7 +111,7 @@ describe('AdminOrdersView', () => {
     ).toBe(true)
   })
 
-  it('assina o canal autenticado e recarrega a fila quando um pedido muda', async () => {
+  it('reage ao canal administrativo e recarrega a fila quando um pedido muda', async () => {
     mockedList.mockResolvedValue({
       data: [listItem],
       meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
@@ -120,15 +132,15 @@ describe('AdminOrdersView', () => {
     expect(mockedList).toHaveBeenCalledTimes(2)
   })
 
-  it('avisa com toast e som quando um pedido da fila muda de status', async () => {
+  it('registra notificação global quando um pedido da fila muda de status', async () => {
     mockedList.mockResolvedValue({
       data: [listItem],
       meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
     })
-    const wrapper = await mountView()
+    const { realtime } = await mountView()
 
     emitOrderEvent({ type: 'connected' })
-    expect(wrapper.find('.status-toast').exists()).toBe(false)
+    expect(realtime.notification).toBeNull()
     expect(mockedPlayNotificationSound).not.toHaveBeenCalled()
 
     emitOrderEvent({
@@ -140,7 +152,7 @@ describe('AdminOrdersView', () => {
     })
     await flushPromises()
 
-    expect(wrapper.get('.status-toast').text()).toContain(`Pedido #${1042}: Pronto`)
+    expect(realtime.notification?.message).toContain(`Pedido #${1042}: Pronto`)
     expect(mockedPlayNotificationSound).toHaveBeenCalledTimes(1)
   })
 
@@ -150,7 +162,7 @@ describe('AdminOrdersView', () => {
       meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 },
     })
 
-    const wrapper = await mountView()
+    const { wrapper } = await mountView()
 
     expect(wrapper.text()).toContain('Nenhum pedido encontrado')
   })
@@ -161,7 +173,7 @@ describe('AdminOrdersView', () => {
       meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 },
     })
 
-    const wrapper = await mountView()
+    const { wrapper } = await mountView()
 
     expect(wrapper.text()).toContain('Não foi possível carregar os pedidos')
     await wrapper.get('[role="alert"] button').trigger('click')
@@ -181,7 +193,7 @@ describe('AdminOrdersView', () => {
       data: [listItem],
       meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
     })
-    const wrapper = await mountView()
+    const { wrapper } = await mountView()
 
     await wrapper.get('[aria-label="Excluir pedido 1042"]').trigger('click')
     expect(wrapper.text()).toContain('Excluir pedido 1042? Esta ação é irreversível.')
@@ -197,7 +209,7 @@ describe('AdminOrdersView', () => {
       data: [listItem],
       meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
     })
-    const wrapper = await mountView()
+    const { wrapper } = await mountView()
 
     await wrapper.get('[aria-label="Excluir pedido 1042"]').trigger('click')
     await wrapper.get('[aria-label="Confirmar exclusão do pedido 1042"] button').trigger('click')
@@ -214,7 +226,7 @@ describe('AdminOrdersView', () => {
       meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 },
     })
     mockedDelete.mockRejectedValueOnce(new ApiError(403, 'FORBIDDEN', 'raw'))
-    const wrapper = await mountView()
+    const { wrapper } = await mountView()
 
     await wrapper.get('[aria-label="Excluir pedido 1042"]').trigger('click')
     await wrapper.get('[aria-label="Confirmar exclusão do pedido 1042"] button').trigger('click')
