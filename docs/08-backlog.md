@@ -368,7 +368,7 @@ E6 (admin auth/catálogo) pode começar em paralelo a E2/E3, mas E7 depende de E
 |---|---|---|---|---|---|
 | US-080 | Páginas institucionais e legais | P1 | M | E0 | Parcial: `/contato`, `/privacidade`, `/termos`, `/creditos`, 404 e rodapé entregues; contato usa apenas `GET /store`; privacidade e termos detalhados em 25/11/2026 a partir de modelos externos adaptados ao fluxo real e publicados em 25/11/2026 (D-033), com canal do titular em `/contato`; créditos preenchidos com dados do currículo do autor (D-032) e publicados sem `noindex` (D-033) |
 | US-081 | SEO e dados estruturados | P1 | M | US-023 | Parcial: título/descrição/robots por rota, JSON-LD `Restaurant`/`Menu`/`Product`, `robots.txt`, sitemap e canonical por rota entregues; falta validar domínio/SEO em produção |
-| US-082 | Acessibilidade | P1 | G | US-023, US-033, US-061 | Parcial: rótulos/`aria-describedby` no checkout, alvos de 44 px no rodapé, aviso de conexão e foco preservados; auditoria axe pendente |
+| US-082 | Acessibilidade | P1 | G | US-023, US-033, US-061 | Parcial: rótulos/`aria-describedby` no checkout, alvos de 44 px no rodapé, aviso de conexão e foco preservados; spec axe no Playwright cobre páginas públicas críticas e login; falta executar em ambiente com MongoDB e ampliar para fluxos autenticados/dinâmicos |
 | US-083 | Imagens e performance | P1 | M | US-023 | Concluída no seed: WebP/AVIF, dimensões, lazy, fontes self-hosted e validação no design-check; fotos definitivas dependem do cliente |
 | US-084 | Consentimento e analytics | P2 | M | US-080 | Concluída em 27/11/2026 com waiver: GTM padrão em todas as visitas, sem PII no `dataLayer`, nonce por resposta e política de privacidade atualizada (D-050) |
 
@@ -381,7 +381,8 @@ E6 (admin auth/catálogo) pode começar em paralelo a E2/E3, mas E7 depende de E
 - [x] Gerar JSON-LD `Restaurant`, `Menu` e `Product` com dados de `GET /store` e `GET /menu`.
 - [x] Publicar `robots.txt` protegendo admin, carrinho, checkout e acompanhamento.
 - [x] Gerar sitemap e URL canônica com domínio definido (usa domínio de produção D-063; `VITE_SITE_URL` pode sobrescrever).
-- [ ] Rodar axe nas telas críticas.
+- [x] Adicionar spec axe no Playwright para telas críticas públicas e login (`frontend/e2e/accessibility.spec.ts`).
+- [ ] Executar axe em ambiente com MongoDB/Playwright e ampliar para fluxos autenticados/dinâmicos.
 - [x] Corrigir rótulos e associações de erro no checkout e alvos de toque no rodapé.
 - [x] Self-host de fontes com licenças e `font-display: swap`.
 - [x] Gerar variantes WebP/AVIF das imagens do seed e validar no `make design-check`.
