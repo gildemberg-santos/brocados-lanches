@@ -5,4 +5,4 @@ Disallow: /carrinho
 Disallow: /checkout
 Disallow: /pedido
 
-# Sitemap: pendente de domínio definido (D-015).
+Sitemap: https://brocados-lanches.onrender.com/sitemap.xml

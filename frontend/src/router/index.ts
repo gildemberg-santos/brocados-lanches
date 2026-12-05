@@ -4,6 +4,7 @@ import type { RouteRecordRaw } from 'vue-router'
 import { reportRouterError } from '../features/monitoring/sentry'
 import HomeView from '../views/HomeView.vue'
 import { redirectAuthenticatedFromLogin, requireAdminAuth } from './adminGuard'
+import { applyCanonical } from '../features/seo/canonical'
 import { applyRouteMeta } from './meta'
 
 const publicRoutes: RouteRecordRaw[] = [
@@ -223,6 +224,7 @@ const router = createRouter({
 
 router.afterEach((to) => {
   applyRouteMeta(to)
+  applyCanonical(to.path)
 })
 
 router.onError((error, to) => {

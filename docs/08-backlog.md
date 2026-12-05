@@ -2,7 +2,7 @@
 
 **Versão:** 1.2  
 **Atualizado em:** 26/11/2026  
-**Status:** Épico 1 em andamento (CI, seed e harness E2E entregues; preview por PR pendente); Épico 2 com US-020, US-021, US-023, US-024 e US-025 concluídas; Épico 3 com US-030 a US-034 concluídas; Épico 4 com US-040 a US-043 concluídas; Épico 6 com US-060 a US-067 concluídas (API e painel); Épico 7 com US-070 a US-074 concluídas (API e painel); Épico 8 parcial (rotas institucionais/legais com texto provisório, SEO básico, mídia otimizada e ajustes de acessibilidade entregues; textos aprovados, axe, sitemap e canonical pendentes); Épico 12 com US-123, US-120, US-121 e US-122 concluídas a partir da auditoria de conformidade visual; Épico 14 com US-140 a US-143 concluídas em 28/11/2026; Épico 15 com US-144 implementada em 28/11/2026.
+**Status:** Épico 1 em andamento (CI, seed e harness E2E entregues; preview por PR pendente); Épico 2 com US-020, US-021, US-023, US-024 e US-025 concluídas; Épico 3 com US-030 a US-034 concluídas; Épico 4 com US-040 a US-043 concluídas; Épico 6 com US-060 a US-067 concluídas (API e painel); Épico 7 com US-070 a US-074 concluídas (API e painel); Épico 8 parcial (rotas institucionais/legais com texto provisório, SEO básico, mídia otimizada e ajustes de acessibilidade entregues; textos aprovados, axe, sitemap e canonical entregues; textos aprovados e axe pendentes); Épico 12 com US-123, US-120, US-121 e US-122 concluídas a partir da auditoria de conformidade visual; Épico 14 com US-140 a US-143 concluídas em 28/11/2026; Épico 15 com US-144 implementada em 28/11/2026.
 
 **Relacionados:** `03-prd.md`, `04-arquitetura.md`, `05-modelo-de-dados.md`, `06-contrato-api.md`, `07-design-system-e-experiencia.md`, `09-qualidade-e-testes.md`, `11-roadmap.md`, `13-decisoes-e-pendencias.md`, `14-auditoria-design-system.md`.
 
@@ -367,7 +367,7 @@ E6 (admin auth/catálogo) pode começar em paralelo a E2/E3, mas E7 depende de E
 | ID | História | Prioridade | Tam. | Depende de | Aceite |
 |---|---|---|---|---|---|
 | US-080 | Páginas institucionais e legais | P1 | M | E0 | Parcial: `/contato`, `/privacidade`, `/termos`, `/creditos`, 404 e rodapé entregues; contato usa apenas `GET /store`; privacidade e termos detalhados em 25/11/2026 a partir de modelos externos adaptados ao fluxo real e publicados em 25/11/2026 (D-033), com canal do titular em `/contato`; créditos preenchidos com dados do currículo do autor (D-032) e publicados sem `noindex` (D-033) |
-| US-081 | SEO e dados estruturados | P1 | M | US-023 | Parcial: título/descrição/robots por rota, JSON-LD `Restaurant`/`Menu`/`Product` e `robots.txt` entregues; faltam sitemap e canonical (domínio pendente) |
+| US-081 | SEO e dados estruturados | P1 | M | US-023 | Parcial: título/descrição/robots por rota, JSON-LD `Restaurant`/`Menu`/`Product`, `robots.txt`, sitemap e canonical por rota entregues; falta validar domínio/SEO em produção |
 | US-082 | Acessibilidade | P1 | G | US-023, US-033, US-061 | Parcial: rótulos/`aria-describedby` no checkout, alvos de 44 px no rodapé, aviso de conexão e foco preservados; auditoria axe pendente |
 | US-083 | Imagens e performance | P1 | M | US-023 | Concluída no seed: WebP/AVIF, dimensões, lazy, fontes self-hosted e validação no design-check; fotos definitivas dependem do cliente |
 | US-084 | Consentimento e analytics | P2 | M | US-080 | Concluída em 27/11/2026 com waiver: GTM padrão em todas as visitas, sem PII no `dataLayer`, nonce por resposta e política de privacidade atualizada (D-050) |
@@ -380,7 +380,7 @@ E6 (admin auth/catálogo) pode começar em paralelo a E2/E3, mas E7 depende de E
 - [x] Implementar metadados por rota sem dependência adicional (`src/router/meta.ts`).
 - [x] Gerar JSON-LD `Restaurant`, `Menu` e `Product` com dados de `GET /store` e `GET /menu`.
 - [x] Publicar `robots.txt` protegendo admin, carrinho, checkout e acompanhamento.
-- [ ] Gerar sitemap e URL canônica com domínio definido.
+- [x] Gerar sitemap e URL canônica com domínio definido (usa domínio de produção D-063; `VITE_SITE_URL` pode sobrescrever).
 - [ ] Rodar axe nas telas críticas.
 - [x] Corrigir rótulos e associações de erro no checkout e alvos de toque no rodapé.
 - [x] Self-host de fontes com licenças e `font-display: swap`.
