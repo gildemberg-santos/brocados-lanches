@@ -96,7 +96,8 @@ function formatNextOpening(value: string): string {
 
 async function submit(): Promise<void> {
   const rawFee: unknown = form.value.cardFeePercent
-  const cardFeePercent = rawFee === undefined || rawFee === null || rawFee === '' ? 0 : Number(rawFee)
+  const cardFeePercent =
+    rawFee === undefined || rawFee === null || rawFee === '' ? 0 : Number(rawFee)
   const payload: AdminStoreInput = {
     ...form.value,
     cardFeePercent,
@@ -227,7 +228,9 @@ onMounted(() => {
             placeholder="0"
             v-bind="errorAttrs('cardFeePercent')"
           />
-          <p class="store-form__hint">Aplicada apenas quando o cliente pagar com cartão. Use 0 para desativar.</p>
+          <p class="store-form__hint">
+            Aplicada apenas quando o cliente pagar com cartão. Use 0 para desativar.
+          </p>
           <p
             v-if="errorFor('cardFeePercent')"
             :id="errorId('cardFeePercent')"

@@ -261,7 +261,9 @@ describe('CheckoutView', () => {
     expect(mockedCreateOrder).toHaveBeenCalledTimes(1)
     expect(mockedFetchOrderQuote).toHaveBeenCalledTimes(2)
     expect(wrapper.get('[data-testid="review-total"]').text()).toContain('41,00')
-    expect(wrapper.text()).toContain('O total foi atualizado. Envie o pedido novamente para confirmar.')
+    expect(wrapper.text()).toContain(
+      'O total foi atualizado. Envie o pedido novamente para confirmar.',
+    )
     expect(wrapper.text()).not.toContain('código Pix')
   })
 
@@ -277,7 +279,9 @@ describe('CheckoutView', () => {
     await wrapper.get('form').trigger('submit')
     await flushPromises()
 
-    expect(wrapper.text()).toContain('O total foi atualizado. Envie o pedido novamente para confirmar.')
+    expect(wrapper.text()).toContain(
+      'O total foi atualizado. Envie o pedido novamente para confirmar.',
+    )
     expect(wrapper.text()).not.toContain('código Pix')
   })
 
