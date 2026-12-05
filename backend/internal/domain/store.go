@@ -39,6 +39,7 @@ type StoreSettings struct {
 	CardFeePercent float64
 	Webhook        WebhookSettings
 	Pix            PixSettings
+	Print          PrintSettings
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 }
@@ -82,6 +83,9 @@ func (s StoreSettings) Validate() error {
 		return err
 	}
 	if err := s.Pix.Validate(); err != nil {
+		return err
+	}
+	if err := s.Print.Validate(); err != nil {
 		return err
 	}
 	if err := validateCardFeePercent(s.CardFeePercent); err != nil {

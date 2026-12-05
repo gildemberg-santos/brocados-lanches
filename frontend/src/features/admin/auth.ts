@@ -18,6 +18,7 @@ export const adminNavItems: readonly AdminNavItem[] = [
   { label: 'Loja', name: 'admin-store' },
   { label: 'Webhook', name: 'admin-webhook', roles: ['owner'] },
   { label: 'Pix', name: 'admin-pix', roles: ['owner'] },
+  { label: 'Impressão', name: 'admin-print', roles: ['owner'] },
   { label: 'Conta', name: 'admin-account' },
   { label: 'Usuários', name: 'admin-users', roles: ['owner'] },
   { label: 'Auditoria', name: 'admin-audit', roles: ['owner'] },

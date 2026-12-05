@@ -17,6 +17,8 @@ export interface AdminWebhookSettings {
   url: string
   active: boolean
   events: WebhookEventKey[]
+  /** Indica que existe token gravado; o segredo nunca é devolvido pela API. */
+  tokenConfigured: boolean
   createdAt: string
   updatedAt: string
 }
@@ -25,4 +27,8 @@ export interface AdminWebhookInput {
   url: string
   active: boolean
   events: WebhookEventKey[]
+  /** Novo token opcional. Vazio preserva o segredo atual. */
+  token?: string
+  /** Remove o token gravado; tem precedência sobre `token`. */
+  clearToken?: boolean
 }

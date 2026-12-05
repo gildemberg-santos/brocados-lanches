@@ -15,6 +15,7 @@ import (
 
 	"github.com/brocados-lanches/api/internal/config"
 	"github.com/brocados-lanches/api/internal/httpapi"
+	"github.com/brocados-lanches/api/internal/platform/printer"
 	"github.com/brocados-lanches/api/internal/platform/ratelimit"
 	"github.com/brocados-lanches/api/internal/platform/webhook"
 	"github.com/brocados-lanches/api/internal/realtime"
@@ -179,6 +180,10 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	adminPrintService, err := service.NewAdminPrintService(catalogRepository)
+	if err != nil {
+		return err
+	}
 	uploadRepository, err := repository.NewUploadRepository(database)
 	if err != nil {
 		return err
@@ -188,6 +193,10 @@ func run() error {
 		return err
 	}
 	webhookNotifier, err := webhook.NewNotifier(adminWebhookService, logger, service.NewWebhookMessageBuilder(cfg.AdminBaseURL))
+	if err != nil {
+		return err
+	}
+	printNotifier, err := printer.NewNotifier(adminPrintService, logger, service.BuildPrintContent)
 	if err != nil {
 		return err
 	}
@@ -228,8 +237,10 @@ func run() error {
 			AdminUsers:       adminUsersService,
 			Webhooks:         adminWebhookService,
 			Pix:              adminPixService,
+			Print:            adminPrintService,
 			Uploads:          uploadService,
 			Notifier:         webhookNotifier,
+			Printer:          printNotifier,
 			Events:           eventsHub,
 			AdminCookie: httpapi.AdminCookieConfig{
 				Name:   cfg.AdminCookieNameEffective(),

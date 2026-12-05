@@ -56,6 +56,11 @@ defineProps<{ name: string }>()
       <path d="M12 3 4.5 10.5 12 18l7.5-7.5Z" />
       <path d="M8.5 14.5 12 18l3.5-3.5" />
     </g>
+    <g v-else-if="name === 'admin-print'">
+      <path d="M7 9V3h10v6" />
+      <path d="M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2" />
+      <path d="M7 14h10v7H7Z" />
+    </g>
     <g v-else-if="name === 'admin-account'">
       <circle cx="12" cy="8" r="4" />
       <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />

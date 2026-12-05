@@ -12,19 +12,32 @@ import { useAdminWebhookStore } from '../../stores/adminWebhook'
 import type { AdminWebhookInput } from '../../types/adminWebhook'
 import { WEBHOOK_EVENT_KEYS } from '../../types/adminWebhook'
 
+interface WebhookFormState extends AdminWebhookInput {
+  token: string
+  clearToken: boolean
+}
+
 const store = useAdminWebhookStore()
-const errors = ref<WebhookFieldErrors>({ url: undefined })
-const form = ref<AdminWebhookInput>({ url: '', active: false, events: [...WEBHOOK_EVENT_KEYS] })
+const errors = ref<WebhookFieldErrors>({ url: undefined, token: undefined })
+const form = ref<WebhookFormState>({
+  url: '',
+  active: false,
+  events: [...WEBHOOK_EVENT_KEYS],
+  token: '',
+  clearToken: false,
+})
 
 watch(
   () => store.settings,
   (settings) => {
-    errors.value = { url: undefined }
+    errors.value = { url: undefined, token: undefined }
     if (settings) {
       form.value = {
         url: settings.url,
         active: settings.active,
         events: normalizeWebhookEvents(settings.events),
+        token: '',
+        clearToken: false,
       }
     }
   },
@@ -32,15 +45,24 @@ watch(
 )
 
 async function submit(): Promise<void> {
-  errors.value = validateWebhookInput(form.value.url, form.value.active)
-  if (errors.value.url) {
+  errors.value = validateWebhookInput(form.value.url, form.value.active, form.value.token)
+  if (errors.value.url || errors.value.token) {
     return
   }
-  await store.save({
+
+  const input: AdminWebhookInput = {
     url: form.value.url.trim(),
     active: form.value.active,
     events: [...form.value.events],
-  })
+  }
+  // O segredo nunca volta da API: campo vazio preserva o token atual e o
+  // formulário só envia `token` quando o operador digita um valor novo.
+  if (form.value.clearToken) {
+    input.clearToken = true
+  } else if (form.value.token.trim()) {
+    input.token = form.value.token.trim()
+  }
+  await store.save(input)
 }
 
 onMounted(() => {
@@ -101,6 +123,35 @@ onMounted(() => {
         <p v-if="errors.url" id="webhook-url-error" class="webhook-form__error" role="alert">
           {{ errors.url }}
         </p>
+      </div>
+
+      <div class="webhook-form__field">
+        <label for="webhook-token">Token de autenticação (opcional)</label>
+        <input
+          id="webhook-token"
+          v-model="form.token"
+          type="password"
+          maxlength="512"
+          autocomplete="new-password"
+          :disabled="form.clearToken"
+          :aria-invalid="errors.token ? 'true' : undefined"
+          :aria-describedby="errors.token ? 'webhook-token-error' : undefined"
+        />
+        <p v-if="errors.token" id="webhook-token-error" class="webhook-form__error" role="alert">
+          {{ errors.token }}
+        </p>
+        <p class="webhook-form__hint">
+          Usado como <code>Authorization: Bearer</code> em cada envio. Se o destino não exigir
+          autenticação, deixe em branco.
+          <template v-if="store.settings?.tokenConfigured">
+            Existe um token gravado: deixe o campo em branco para mantê-lo ou digite um novo para
+            substituir.
+          </template>
+        </p>
+        <label v-if="store.settings?.tokenConfigured" class="webhook-form__check">
+          <input id="webhook-clear-token" v-model="form.clearToken" type="checkbox" />
+          Remover token salvo
+        </label>
       </div>
 
       <fieldset class="webhook-form__events">
@@ -168,7 +219,8 @@ onMounted(() => {
   font-weight: 700;
 }
 
-.webhook-form input[type='text'] {
+.webhook-form input[type='text'],
+.webhook-form input[type='password'] {
   min-height: 44px;
   padding: 10px 12px;
   border: 1px solid var(--bg-border);

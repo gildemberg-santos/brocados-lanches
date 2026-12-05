@@ -706,6 +706,7 @@ Resposta/corpo parcial:
   "url": "https://integracao.exemplo.com/pedidos",
   "active": true,
   "events": ["order.created", "order.confirmed", "order.delivered"],
+  "tokenConfigured": true,
   "createdAt": "2026-11-26T12:00:00Z",
   "updatedAt": "2026-11-26T12:00:00Z"
 }
@@ -715,7 +716,8 @@ Resposta/corpo parcial:
 - Ativar sem URL retorna `422 VALIDATION_ERROR`. A URL é validada novamente no servidor, mesmo já validada no painel.
 - `events` é opcional no `PATCH` e aceita somente as chaves estáveis `order.created`, `order.confirmed`, `order.preparing`, `order.ready`, `order.out_for_delivery`, `order.picked_up`, `order.delivered` e `order.cancelled`. Chave desconhecida ou repetida retorna `422 VALIDATION_ERROR` com `details[].field` apontando `events[n]`. Ausência de `events` preserva a seleção atual; `events: []` desabilita todas as notificações sem alterar `active` (D-048).
 - Configurações gravadas antes da seleção por evento não têm o campo no banco e são devolvidas com todos os eventos na lista; o comportamento legado de notificar toda criação/transição é preservado até o primeiro `PATCH` que envie `events`.
-- A configuração fica no documento `store_settings` (`webhook`), sem nova coleção. A auditoria registra `entity: webhook_settings` e `active`, `urlConfigured` e a lista efetiva de `events` antes/depois; a URL nunca entra em auditoria ou log.
+- `token` é opcional (até 512 caracteres, sem espaços ou caracteres de controle) e é enviado como `Authorization: Bearer <token>` em cada POST (D-062). Campo ausente ou vazio preserva o token atual; `clearToken: true` remove o segredo e tem precedência sobre `token`. A API nunca devolve o token, apenas `tokenConfigured`. Sem token, nenhum cabeçalho `Authorization` é enviado, preservando destinos que não exigem autenticação.
+- A configuração fica no documento `store_settings` (`webhook`), sem nova coleção. A auditoria registra `entity: webhook_settings` e `active`, `urlConfigured`, `tokenConfigured` e a lista efetiva de `events` antes/depois; a URL e o token nunca entram em auditoria ou log.
 - A leitura é restrita a `owner` para não expor o destino ao papel `operator`.
 - O disparo é best-effort e assíncrono: um único POST por evento, timeout de 3 s, sem retry, sem fila persistida e sem seguir redirecionamentos. Falha de conexão, timeout, resposta 3xx/4xx/5xx ou configuração inválida nunca altera o resultado da criação/transição; 3xx é registrado como falha no log.
 - Configuração e número da loja são lidos juntos do documento `store_settings`; sem `whatsapp` preenchido o envio é ignorado e registrado como aviso sem PII, para não entregar um payload com apenas um destinatário (D-046).
@@ -789,6 +791,37 @@ Resposta/corpo parcial:
 - O BR Code é montado no navegador **depois** do `201`, na confirmação `/pedido/:publicId`, com o `totalCents` do pedido gravado e `TXID` fixo `***`, sem chamar gateway ou API externa. O checkout não gera QR. O `expectedTotalCents` reenviado no `POST /orders` protege apenas a cotação exibida antes do envio; em conflito, o checkout recota antes de nova tentativa e a cobrança continua usando o total persistido.
 - `POST /orders` valida `store_settings.pix.active` no servidor antes de calcular e gravar: com a integração desativada, `payment.method = "pix"` retorna `422 VALIDATION_ERROR` com `details[0].field = "payment.method"`, mesmo que uma aba antiga ainda ofereça o Pix. Pedidos já gravados e repetidos com a mesma chave continuam sendo devolvidos pelo replay idempotente; a confirmação consulta `GET /store` para exibir a cobrança.
 
+### 11.3 Integrações — impressão de pedidos (owner)
+
+| Método | Rota | Papel | Função |
+|---|---|---|---|
+| GET | `/admin/integrations/print` | owner | Configuração atual em `{ "data": ... }` |
+| PATCH | `/admin/integrations/print` | owner | Atualiza URL, token e estado da impressão |
+| POST | `/admin/orders/{id}/print` | operator/owner | Reenvia um pedido já gravado para a impressão |
+
+Resposta/corpo parcial:
+
+```json
+{
+  "url": "http://127.0.0.1:9100/print",
+  "active": true,
+  "tokenConfigured": true,
+  "createdAt": "2026-12-04T12:00:00Z",
+  "updatedAt": "2026-12-04T12:00:00Z"
+}
+```
+
+- `PATCH` é parcial e rejeita corpo vazio. `url` aceita qualquer URL absoluta, com qualquer esquema e host, inclusive IP e `localhost`; como no webhook, não há allowlist, exigência de `http`/`https` ou bloqueio de rede interna, e o operador assume o risco de SSRF (D-042, D-061).
+- Ativar sem URL retorna `422 VALIDATION_ERROR`. A URL é revalidada no servidor com teto de 2048 caracteres; esquemas não HTTP/HTTPS são aceitos na configuração e falham apenas no envio.
+- `token` é opcional (até 512 caracteres, sem espaços ou caracteres de controle) e é enviado como `Authorization: Bearer <token>` em cada POST (D-062). Campo ausente ou vazio preserva o token atual; `clearToken: true` remove o segredo e tem precedência sobre `token`. A API nunca devolve o token, apenas `tokenConfigured`; sem token, nenhum cabeçalho `Authorization` é enviado.
+- A configuração fica em `store_settings.print`, sem nova coleção e sem sobrescrever `webhook`, `pix` ou os campos operacionais da loja. A leitura e a escrita são restritas a `owner`.
+- A auditoria grava `entity: print_settings` e apenas `active`, `urlConfigured` e `tokenConfigured` antes/depois; a URL, o token e o conteúdo do pedido nunca entram em auditoria ou log.
+- A impressão automática dispara em `POST /orders` somente quando o pedido é criado de fato; replay de `Idempotency-Key` (`200` com `Idempotent-Replayed: true`) não imprime de novo. O envio é best-effort, assíncrono, com timeout de 10 s, sem retry, sem fila persistida e sem seguir redirecionamentos; falha da impressora nunca altera o pedido gravado.
+- O notificador envia um único `POST` ao endpoint configurado com corpo `{ "content": "<texto puro do pedido>" }`. O texto é gerado no servidor a partir do snapshot congelado (número, itens, adicionais, subtotal, taxa, total, pagamento, cliente, entrega/retirada e observação), sem markdown, emoji ou HTML. A extensão responde `2xx` em caso de sucesso; qualquer outra resposta, timeout ou falha de conexão é tratada como falha de impressão.
+- O envio manual `POST /admin/orders/{id}/print` é síncrono e devolve `{ "data": { "orderNumber": 1042, "status": "sent", "printedAt": "2026-12-04T12:00:00Z" } }`. ID inválido ou pedido inexistente retorna `404 NOT_FOUND`.
+- Falhas do envio manual têm códigos estáveis e não geram evento de Sentry: impressão não configurada ou desativada retorna `409 PRINT_NOT_CONFIGURED`; timeout da extensão retorna `504 PRINT_TIMEOUT`; token recusado (`401`/`403` da extensão) retorna `502 PRINT_UNAUTHORIZED`; falha de conexão ou outra resposta não `2xx` retorna `502 PRINT_FAILED`. O `PRINT_UNAUTHORIZED` usa `502` para não acionar o interceptor de sessão expirada do painel. Outro erro interno segue o fluxo normal e responde `500 INTERNAL_ERROR` sem detalhe.
+- O manual não altera status, valores ou snapshot do pedido e pode ser repetido para uma segunda via.
+
 ---
 
 ## 12. Admin — pedidos
@@ -799,6 +832,7 @@ Resposta/corpo parcial:
 | GET | `/admin/orders/{id}` | operator/owner | Detalhe completo |
 | PATCH | `/admin/orders/{id}/status` | operator/owner | Transição de status |
 | DELETE | `/admin/orders/{id}` | owner | Exclusão física do pedido, com auditoria sem PII |
+| POST | `/admin/orders/{id}/print` | operator/owner | Reenvia o pedido gravado para a impressão |
 | WS | `/admin/orders/events` | operator/owner | Sinais de criação, mudança de status e exclusão da fila |
 
 Listagem:

@@ -47,6 +47,16 @@ func TestWebhookSettingsValidate(t *testing.T) {
 			wantErr: true,
 			field:   "events[0]",
 		},
+		{
+			name:    "token inválido",
+			config:  WebhookSettings{URL: "https://hooks.exemplo.invalid", Active: true, Token: "token\tquebrado"},
+			wantErr: true,
+			field:   "token",
+		},
+		{
+			name:   "token válido",
+			config: WebhookSettings{URL: "https://hooks.exemplo.invalid", Active: true, Token: "segredo-local"},
+		},
 	}
 
 	for _, test := range tests {
@@ -73,22 +83,33 @@ func TestWebhookSettingsValidate(t *testing.T) {
 }
 
 func TestWebhookPatchApply(t *testing.T) {
-	current := WebhookSettings{URL: "https://antigo.invalid", Active: true}
+	current := WebhookSettings{URL: "https://antigo.invalid", Active: true, Token: "token-atual"}
 	url := "  https://novo.invalid/hook  "
 	active := false
+	token := "  token-novo  "
 
-	updated := (WebhookSettingsPatch{URL: &url, Active: &active}).Apply(current)
+	updated := (WebhookSettingsPatch{URL: &url, Active: &active, Token: &token}).Apply(current)
 	if updated.URL != "https://novo.invalid/hook" {
 		t.Fatalf("url = %q", updated.URL)
 	}
 	if updated.Active {
 		t.Fatal("active deveria ser false")
 	}
-	if current.URL != "https://antigo.invalid" {
+	if updated.Token != "token-novo" {
+		t.Fatalf("token = %q", updated.Token)
+	}
+	if current.URL != "https://antigo.invalid" || current.Token != "token-atual" {
 		t.Fatal("Apply alterou a configuração original")
 	}
 	if !(WebhookSettingsPatch{}).Empty() {
 		t.Fatal("patch vazio deveria ser detectado")
+	}
+	clear := true
+	if (WebhookSettingsPatch{ClearToken: &clear}).Empty() {
+		t.Fatal("patch só com clearToken não é vazio")
+	}
+	if cleared := (WebhookSettingsPatch{ClearToken: &clear}).Apply(current); cleared.Token != "" {
+		t.Fatalf("token = %q, clearToken deveria remover o segredo", cleared.Token)
 	}
 }
 

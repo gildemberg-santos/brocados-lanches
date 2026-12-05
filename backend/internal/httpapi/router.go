@@ -34,8 +34,10 @@ type Dependencies struct {
 	AdminUsers       AdminUsersService
 	Webhooks         AdminWebhookService
 	Pix              AdminPixService
+	Print            AdminPrintService
 	Uploads          UploadService
 	Notifier         OrderNotifier
+	Printer          OrderPrinter
 	Events           *realtime.Hub
 	LoginLimiter     *ratelimit.Limiter
 	Limiters         Limiters
@@ -106,7 +108,7 @@ func NewRouter(deps Dependencies) http.Handler {
 			limitByIP(limiters.CustomerLookups, handleCustomerProfileLookup(deps.CustomerProfiles, limiters.CustomerPhones, logger)),
 		)
 		router.Post("/orders/quote", limitByIP(limiters.Quotes, handleQuote(deps.Orders, logger)))
-		router.Post("/orders", limitByIP(limiters.Orders, handleCreateOrder(deps.Orders, limiters.OrderPhones, deps.Events, deps.Notifier, logger)))
+		router.Post("/orders", limitByIP(limiters.Orders, handleCreateOrder(deps.Orders, limiters.OrderPhones, deps.Events, deps.Notifier, deps.Printer, logger)))
 		router.Get("/orders/history", limitByIP(limiters.Tracking, handleOrderHistory(deps.Orders, limiters.HistoryTokens, logger)))
 		router.Get("/orders/{publicId}", limitByIP(limiters.Tracking, handleTrackOrder(deps.Orders, logger)))
 		router.Get("/orders/{publicId}/events", limitByIP(limiters.Tracking, handlePublicOrderEvents(deps.Events, logger)))
@@ -161,6 +163,7 @@ func NewRouter(deps Dependencies) http.Handler {
 				protected.Get("/orders/events", handleAdminOrderEvents(deps.Events, logger))
 				protected.Get("/orders/{id}", handleAdminGetOrder(deps.AdminOrders, logger))
 				protected.Patch("/orders/{id}/status", handleAdminUpdateOrderStatus(deps.AdminOrders, deps.Events, deps.Notifier, logger))
+				protected.Post("/orders/{id}/print", handleAdminPrintOrder(deps.AdminOrders, deps.Printer, logger))
 			})
 
 			admin.Group(func(protected chi.Router) {
@@ -176,6 +179,9 @@ func NewRouter(deps Dependencies) http.Handler {
 
 				protected.Get("/integrations/pix", handleAdminGetPix(deps.Pix, logger))
 				protected.Patch("/integrations/pix", handleAdminUpdatePix(deps.Pix, logger))
+
+				protected.Get("/integrations/print", handleAdminGetPrint(deps.Print, logger))
+				protected.Patch("/integrations/print", handleAdminUpdatePrint(deps.Print, logger))
 
 				protected.Delete("/orders/{id}", handleAdminDeleteOrder(deps.AdminOrders, deps.Events, logger))
 			})

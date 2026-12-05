@@ -53,9 +53,11 @@ func TestDeliverPostsExactPayloadAndEventHeader(t *testing.T) {
 	var received Payload
 	var event string
 	var method string
+	var authorization string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		method = r.Method
 		event = r.Header.Get(eventHeader)
+		authorization = r.Header.Get("Authorization")
 		body, err := io.ReadAll(r.Body)
 		if err != nil {
 			t.Errorf("read body: %v", err)
@@ -69,7 +71,7 @@ func TestDeliverPostsExactPayloadAndEventHeader(t *testing.T) {
 
 	notifier, err := NewNotifier(
 		&stubSettings{
-			settings:    domain.WebhookSettings{URL: server.URL, Active: true},
+			settings:    domain.WebhookSettings{URL: server.URL, Active: true, Token: "segredo-local"},
 			storeNumber: testStoreNumber,
 		},
 		slog.Default(),
@@ -98,6 +100,37 @@ func TestDeliverPostsExactPayloadAndEventHeader(t *testing.T) {
 	}
 	if received.Message != "Mensagem formatada para envio ao cliente" {
 		t.Fatalf("message = %q", received.Message)
+	}
+	if authorization != "Bearer segredo-local" {
+		t.Fatalf("Authorization = %q, want Bearer segredo-local", authorization)
+	}
+}
+
+func TestDeliverOmitsAuthorizationWithoutToken(t *testing.T) {
+	var authorization string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		authorization = r.Header.Get("Authorization")
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+
+	notifier, err := NewNotifier(
+		&stubSettings{
+			settings:    domain.WebhookSettings{URL: server.URL, Active: true},
+			storeNumber: testStoreNumber,
+		},
+		slog.Default(),
+		func(domain.WebhookEvent) string { return "mensagem" },
+	)
+	if err != nil {
+		t.Fatalf("NewNotifier: %v", err)
+	}
+	notifier.deliver(context.Background(), domain.WebhookEvent{
+		Type:  domain.WebhookEventOrderCreated,
+		Order: testOrder(),
+	})
+	if authorization != "" {
+		t.Fatalf("Authorization = %q, esperado cabeçalho ausente", authorization)
 	}
 }
 

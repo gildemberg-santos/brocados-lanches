@@ -9,6 +9,7 @@ const settings = {
   url: 'https://hooks.exemplo.invalid/path',
   active: true,
   events: ['order.created', 'order.confirmed'] as const,
+  tokenConfigured: false,
   createdAt: '2026-11-26T12:00:00Z',
   updatedAt: '2026-11-26T12:00:00Z',
 }
@@ -91,6 +92,73 @@ describe('AdminWebhookView', () => {
       url: 'https://hooks.exemplo.invalid/path',
       active: true,
       events: [],
+    })
+  })
+
+  it('envia o token novo digitado', async () => {
+    vi.spyOn(api, 'fetchAdminWebhook').mockResolvedValue({
+      ...settings,
+      events: [...settings.events],
+    })
+    const updateSpy = vi.spyOn(api, 'updateAdminWebhook').mockResolvedValue({
+      ...settings,
+      events: [...settings.events],
+      tokenConfigured: true,
+    })
+
+    const wrapper = mount(AdminWebhookView, {
+      global: {
+        stubs: {
+          BaseButton: { template: '<button type="submit"><slot /></button>' },
+        },
+      },
+    })
+    await Promise.resolve()
+    await wrapper.vm.$nextTick()
+
+    await wrapper.get('#webhook-token').setValue('segredo-local')
+    await wrapper.get('form').trigger('submit')
+    await Promise.resolve()
+
+    expect(updateSpy).toHaveBeenCalledWith({
+      url: settings.url,
+      active: true,
+      events: ['order.created', 'order.confirmed'],
+      token: 'segredo-local',
+    })
+  })
+
+  it('remove o token salvo quando marcado', async () => {
+    vi.spyOn(api, 'fetchAdminWebhook').mockResolvedValue({
+      ...settings,
+      events: [...settings.events],
+      tokenConfigured: true,
+    })
+    const updateSpy = vi.spyOn(api, 'updateAdminWebhook').mockResolvedValue({
+      ...settings,
+      events: [...settings.events],
+      tokenConfigured: false,
+    })
+
+    const wrapper = mount(AdminWebhookView, {
+      global: {
+        stubs: {
+          BaseButton: { template: '<button type="submit"><slot /></button>' },
+        },
+      },
+    })
+    await Promise.resolve()
+    await wrapper.vm.$nextTick()
+
+    await wrapper.get('#webhook-clear-token').setValue(true)
+    await wrapper.get('form').trigger('submit')
+    await Promise.resolve()
+
+    expect(updateSpy).toHaveBeenCalledWith({
+      url: settings.url,
+      active: true,
+      events: ['order.created', 'order.confirmed'],
+      clearToken: true,
     })
   })
 

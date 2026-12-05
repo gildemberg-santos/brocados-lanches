@@ -416,7 +416,17 @@ Implementado em `frontend/src/views/admin/AdminStoreView.vue` (US-065/US-025). O
 - Grupo “Eventos enviados” com um checkbox por momento mapeado: pedido criado, confirmado, em preparo, pronto, saído para entrega, retirado, entregue e cancelado. Configurações antigas aparecem com todos marcados; nenhum marcado exibe aviso explícito e salva lista vazia (D-048).
 - Aviso explícito de que o POST contém telefone do cliente e que falhas não bloqueiam o pedido, além da nota de que o cabeçalho do evento permanece genérico.
 - Validação de UX aceita qualquer URL absoluta, sem exigir HTTPS ou permitir apenas `http`/`https`; o servidor permanece autoritativo (D-042).
+- Campo “Token de autenticação (opcional)” do tipo senha: vazio preserva o token salvo, e “Remover token salvo” apaga o segredo. Quando existe token gravado, a tela informa sem exibir o valor (D-062).
 - Implementado em `frontend/src/views/admin/AdminWebhookView.vue` (US-075 e US-076), com rota e item de menu restritos a `owner`.
+
+### 6.7.2 Integrações — `/admin/integracoes/impressao` (owner)
+
+- Seção “Integrações → Impressão de pedidos” no mesmo padrão visual das demais integrações.
+- Checkbox “Imprimir pedidos automaticamente”, campo de URL do serviço e estados de carregamento, vazio, erro e sucesso.
+- Aviso de que o servidor envia o texto puro do pedido via `POST /print` com campo `content`, que o envio automático é assíncrono e não bloqueia o pedido e que o conteúdo inclui dados do cliente, restringindo o uso à impressora da loja.
+- Validação de UX exige URL absoluta quando ativa e aceita integração inativa sem URL; o servidor permanece autoritativo.
+- Campo “Token de autenticação (opcional)” do tipo senha: vazio preserva o token salvo, e “Remover token salvo” apaga o segredo. Quando existe token gravado, a tela informa sem exibir o valor. A falha de token recusado é traduzida na fila/detalhe como orientação para conferir a configuração (D-062).
+- Implementado em `frontend/src/views/admin/AdminPrintView.vue` (D-061, D-062), com rota e item de menu restritos a `owner`.
 
 ### 6.8 Pedidos — `/admin/pedidos`
 
@@ -425,6 +435,7 @@ Implementado em `frontend/src/views/admin/AdminStoreView.vue` (US-065/US-025). O
 - Linha com número, cliente, contato, itens, valores, status e horário.
 - Detalhe com snapshot, endereço, pagamento e histórico; quando há perfil reconhecido pelo telefone, seção “Cliente recorrente” com contagem de pedidos, último endereço/zona, preferências e prazo de retenção, ou aviso de perfil desativado.
 - Ações de transição válidas.
+- Ação “Imprimir pedido” no detalhe, para reenviar uma segunda via à impressora da loja; sucesso e falha aparecem no mesmo feedback das ações de status, com mensagens específicas para integração desativada, timeout e falha da impressora (D-061).
 - Cancelamento com motivo.
 - Aviso discreto de conexão em tempo real; criações e transições feitas por outro operador recarregam a fila e o detalhe sem recarga da página (D-040).
 - O `AdminShell` mantém uma única conexão WebSocket administrativa e exibe `StatusToast` em todas as telas do painel. Mudança real de status em qualquer pedido gera aviso visual e som curto, inclusive na transição feita pelo operador; o evento do servidor não duplica o aviso. Eventos de conexão, exclusão e carga inicial não avisam (D-052, D-060).

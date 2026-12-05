@@ -7,6 +7,7 @@ import {
   fetchAdminOrders,
   updateAdminOrderStatus,
 } from '../services/adminOrders'
+import { printAdminOrder } from '../services/adminPrint'
 import { ApiError } from '../services/http'
 import { useAdminOrdersStore } from './adminOrders'
 
@@ -17,10 +18,13 @@ vi.mock('../services/adminOrders', () => ({
   updateAdminOrderStatus: vi.fn(),
 }))
 
+vi.mock('../services/adminPrint', () => ({ printAdminOrder: vi.fn() }))
+
 const mockedList = vi.mocked(fetchAdminOrders)
 const mockedDetail = vi.mocked(fetchAdminOrder)
 const mockedUpdate = vi.mocked(updateAdminOrderStatus)
 const mockedDelete = vi.mocked(deleteAdminOrder)
+const mockedPrint = vi.mocked(printAdminOrder)
 
 const listItem = {
   id: 'order-1',
@@ -232,5 +236,30 @@ describe('adminOrders store', () => {
     expect(store.orders).toEqual([listItem])
     expect(store.deleteError).toContain('permissão')
     expect(store.deleteLoading).toBe(false)
+  })
+
+  it('envia o pedido para impressão e comunica o resultado', async () => {
+    mockedPrint.mockResolvedValueOnce({
+      orderNumber: 1042,
+      status: 'sent',
+      printedAt: '2026-12-04T20:30:00Z',
+    })
+    const store = useAdminOrdersStore()
+
+    await expect(store.printOrder('order-1')).resolves.toBe(true)
+
+    expect(mockedPrint).toHaveBeenCalledWith('order-1')
+    expect(store.actionSuccess).toContain('1042')
+    expect(store.printLoading).toBe(false)
+  })
+
+  it('orienta quando a impressão está desativada', async () => {
+    mockedPrint.mockRejectedValueOnce(new ApiError(409, 'PRINT_NOT_CONFIGURED', 'raw'))
+    const store = useAdminOrdersStore()
+
+    await expect(store.printOrder('order-1')).resolves.toBe(false)
+
+    expect(store.actionError).toContain('Impressão')
+    expect(store.printLoading).toBe(false)
   })
 })

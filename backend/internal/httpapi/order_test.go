@@ -488,10 +488,12 @@ func TestCreateOrderIdempotentReplay(t *testing.T) {
 		store:    domain.StoreSettings{WhatsApp: "(85) 99999-9999"},
 	}
 	notifier := &fakeOrderNotifier{}
+	printer := &fakeOrderPrinter{}
 	router := NewRouter(Dependencies{
 		Pinger:   fakePinger{},
 		Orders:   orders,
 		Notifier: notifier,
+		Printer:  printer,
 		Logger:   slog.New(slog.NewTextHandler(io.Discard, nil)),
 	})
 	response := performCreateOrderRequest(router, testOrderHeaderKey, validOrderBody)
@@ -505,6 +507,9 @@ func TestCreateOrderIdempotentReplay(t *testing.T) {
 	if len(notifier.events) != 0 {
 		t.Fatalf("replay não deve gerar webhook: %d eventos", len(notifier.events))
 	}
+	if len(printer.notified) != 0 {
+		t.Fatalf("replay não deve imprimir: %d impressões", len(printer.notified))
+	}
 }
 
 func TestCreateOrderNotifiesWebhookWithPersistedOrder(t *testing.T) {
@@ -513,10 +518,12 @@ func TestCreateOrderNotifiesWebhookWithPersistedOrder(t *testing.T) {
 		store:   domain.StoreSettings{WhatsApp: "(85) 99999-9999"},
 	}
 	notifier := &fakeOrderNotifier{}
+	printer := &fakeOrderPrinter{}
 	router := NewRouter(Dependencies{
 		Pinger:   fakePinger{},
 		Orders:   orders,
 		Notifier: notifier,
+		Printer:  printer,
 		Logger:   slog.New(slog.NewTextHandler(io.Discard, nil)),
 	})
 
@@ -532,6 +539,9 @@ func TestCreateOrderNotifiesWebhookWithPersistedOrder(t *testing.T) {
 	}
 	if notifier.events[0].Order.Number != 1042 {
 		t.Fatalf("pedido = %+v", notifier.events[0].Order)
+	}
+	if len(printer.notified) != 1 || printer.notified[0].Number != 1042 {
+		t.Fatalf("impressão automática = %+v", printer.notified)
 	}
 }
 

@@ -44,6 +44,7 @@ const (
 	AuditEntityStore        = "store_settings"
 	AuditEntityWebhook      = "webhook_settings"
 	AuditEntityPix          = "pix_settings"
+	AuditEntityPrint        = "print_settings"
 	AuditEntityOrder        = "orders"
 	AuditEntityAdminUser    = "admin_users"
 	AuditEntityUpload       = "uploads"

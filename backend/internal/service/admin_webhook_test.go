@@ -78,7 +78,7 @@ func TestAdminWebhookUpdatePersistsWithoutLeakingURL(t *testing.T) {
 		Name:    "Brocados",
 		IsOpen:  true,
 		Address: "Rua Principal, 100",
-		Webhook: domain.WebhookSettings{URL: "https://antigo.invalid/hook", Active: true},
+		Webhook: domain.WebhookSettings{URL: "https://antigo.invalid/hook", Active: true, Token: "token-antigo"},
 	}}
 	service, err := NewAdminWebhookService(repo)
 	if err != nil {
@@ -88,36 +88,59 @@ func TestAdminWebhookUpdatePersistsWithoutLeakingURL(t *testing.T) {
 
 	url := "http://127.0.0.1:5678/hook"
 	active := true
+	token := "token-novo"
 	updated, err := service.Update(context.Background(), "owner-1", domain.WebhookSettingsPatch{
-		URL: &url, Active: &active,
+		URL: &url, Active: &active, Token: &token,
 	})
 	if err != nil {
 		t.Fatalf("Update: %v", err)
 	}
-	if updated.URL != url || !updated.Active {
+	if updated.URL != url || !updated.Active || updated.Token != "token-novo" {
 		t.Fatalf("configuração inesperada: %+v", updated)
 	}
 	if repo.updates != 1 {
 		t.Fatalf("updates = %d", repo.updates)
 	}
-	if repo.received.Webhook.URL != url {
+	if repo.received.Webhook.URL != url || repo.received.Webhook.Token != "token-novo" {
 		t.Fatal("webhook não foi gravado no documento da loja")
 	}
 	if repo.audit.Entity != domain.AuditEntityWebhook || repo.audit.ActorID != "owner-1" {
 		t.Fatalf("auditoria inesperada: %+v", repo.audit)
 	}
-	if !repo.audit.After["urlConfigured"].(bool) {
-		t.Fatal("auditoria deveria registrar que a URL está preenchida")
+	if !repo.audit.After["urlConfigured"].(bool) || !repo.audit.After["tokenConfigured"].(bool) {
+		t.Fatal("auditoria deveria registrar que URL e token estão preenchidos")
 	}
 	for side, snapshot := range map[string]map[string]any{
 		"before": repo.audit.Before,
 		"after":  repo.audit.After,
 	} {
 		for key, value := range snapshot {
-			if text, ok := value.(string); ok && text == url {
-				t.Fatalf("URL vazou na auditoria (%s.%s)", side, key)
+			if text, ok := value.(string); ok && (text == url || text == "token-novo" || text == "token-antigo") {
+				t.Fatalf("segredo do webhook vazou na auditoria (%s.%s)", side, key)
 			}
 		}
+	}
+}
+
+func TestAdminWebhookUpdateClearsToken(t *testing.T) {
+	repo := &fakeAdminWebhookRepository{settings: domain.StoreSettings{
+		Webhook: domain.WebhookSettings{URL: "https://hooks.exemplo.invalid", Active: true, Token: "token-antigo"},
+	}}
+	service, err := NewAdminWebhookService(repo)
+	if err != nil {
+		t.Fatalf("NewAdminWebhookService: %v", err)
+	}
+
+	clear := true
+	updated, err := service.Update(context.Background(), "owner-1", domain.WebhookSettingsPatch{ClearToken: &clear})
+	if err != nil {
+		t.Fatalf("Update: %v", err)
+	}
+	if updated.Token != "" || repo.received.Webhook.Token != "" {
+		t.Fatalf("token não foi removido: %+v", updated)
+	}
+	if repo.audit.After["tokenConfigured"] != false {
+		t.Fatalf("auditoria deveria indicar token removido: %+v", repo.audit.After)
 	}
 }
 

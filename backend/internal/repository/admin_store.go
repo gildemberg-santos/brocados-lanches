@@ -91,6 +91,30 @@ func (r *CatalogRepository) AdminUpdatePixSettings(ctx context.Context, settings
 	return r.withStoreSettingsTransaction(ctx, write, audit)
 }
 
+// AdminUpdatePrintSettings grava somente o subdocumento print, criando o
+// documento único quando ele ainda não existe. Um PATCH da loja ou de outra
+// integração não sobrescreve a impressora configurada.
+func (r *CatalogRepository) AdminUpdatePrintSettings(ctx context.Context, settings domain.StoreSettings, audit domain.AuditLog) error {
+	document := newStoreSettingsDocument(settings)
+
+	write := func(writeCtx context.Context) error {
+		update := bson.D{
+			{Key: "$set", Value: bson.D{
+				{Key: "print", Value: document.Print},
+				{Key: "updatedAt", Value: document.UpdatedAt.UTC()},
+			}},
+			{Key: "$setOnInsert", Value: bson.D{{Key: "createdAt", Value: document.UpdatedAt.UTC()}}},
+		}
+		opts := options.UpdateOne().SetUpsert(true)
+		if _, err := r.storeSettings.UpdateOne(writeCtx, bson.D{{Key: "_id", Value: domain.StoreSettingsID}}, update, opts); err != nil {
+			return fmt.Errorf("update print settings: %w", err)
+		}
+		return nil
+	}
+
+	return r.withStoreSettingsTransaction(ctx, write, audit)
+}
+
 func (r *CatalogRepository) withStoreSettingsTransaction(ctx context.Context, write func(context.Context) error, audit domain.AuditLog) error {
 	session, err := r.storeSettings.Database().Client().StartSession()
 	if err != nil {
@@ -144,6 +168,7 @@ func newStoreSettingsDocument(settings domain.StoreSettings) storeSettingsDocume
 			URL:       settings.Webhook.URL,
 			Active:    settings.Webhook.Active,
 			Events:    copyWebhookEvents(settings.Webhook.Events),
+			Token:     settings.Webhook.Token,
 			CreatedAt: settings.Webhook.CreatedAt.UTC(),
 			UpdatedAt: settings.Webhook.UpdatedAt.UTC(),
 		},
@@ -154,6 +179,13 @@ func newStoreSettingsDocument(settings domain.StoreSettings) storeSettingsDocume
 			MerchantCity: settings.Pix.MerchantCity,
 			CreatedAt:    settings.Pix.CreatedAt.UTC(),
 			UpdatedAt:    settings.Pix.UpdatedAt.UTC(),
+		},
+		Print: printSettingsDocument{
+			URL:       settings.Print.URL,
+			Active:    settings.Print.Active,
+			Token:     settings.Print.Token,
+			CreatedAt: settings.Print.CreatedAt.UTC(),
+			UpdatedAt: settings.Print.UpdatedAt.UTC(),
 		},
 		CreatedAt: settings.CreatedAt.UTC(),
 		UpdatedAt: settings.UpdatedAt.UTC(),

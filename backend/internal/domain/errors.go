@@ -17,6 +17,12 @@ var (
 	ErrUnauthorized       = errors.New("unauthorized")
 	ErrForbidden          = errors.New("forbidden")
 	ErrRateLimited        = errors.New("rate limited")
+	// Erros da integração de impressão. São separados dos demais para que o
+	// handler devolva 409/502/504 sem tratar falha externa como bug interno.
+	ErrPrintNotConfigured = errors.New("print webhook not configured")
+	ErrPrintFailed        = errors.New("print webhook delivery failed")
+	ErrPrintTimeout       = errors.New("print webhook timed out")
+	ErrPrintUnauthorized  = errors.New("print webhook rejected the token")
 )
 
 // Códigos estáveis de validação usados no envelope de erro da API.

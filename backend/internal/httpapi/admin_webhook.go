@@ -21,17 +21,20 @@ type OrderNotifier interface {
 }
 
 type adminWebhookRequest struct {
-	URL    *string   `json:"url"`
-	Active *bool     `json:"active"`
-	Events *[]string `json:"events"`
+	URL        *string   `json:"url"`
+	Active     *bool     `json:"active"`
+	Events     *[]string `json:"events"`
+	Token      *string   `json:"token"`
+	ClearToken *bool     `json:"clearToken"`
 }
 
 type adminWebhookResponse struct {
-	URL       string   `json:"url"`
-	Active    bool     `json:"active"`
-	Events    []string `json:"events"`
-	CreatedAt string   `json:"createdAt"`
-	UpdatedAt string   `json:"updatedAt"`
+	URL             string   `json:"url"`
+	Active          bool     `json:"active"`
+	Events          []string `json:"events"`
+	TokenConfigured bool     `json:"tokenConfigured"`
+	CreatedAt       string   `json:"createdAt"`
+	UpdatedAt       string   `json:"updatedAt"`
 }
 
 func handleAdminGetWebhook(service AdminWebhookService, logger *slog.Logger) http.HandlerFunc {
@@ -65,7 +68,13 @@ func handleAdminUpdateWebhook(service AdminWebhookService, logger *slog.Logger) 
 			writeError(w, r, logger, domain.ErrUnauthorized)
 			return
 		}
-		patch := domain.WebhookSettingsPatch{URL: request.URL, Active: request.Active, Events: request.Events}
+		patch := domain.WebhookSettingsPatch{
+			URL:        request.URL,
+			Active:     request.Active,
+			Events:     request.Events,
+			Token:      request.Token,
+			ClearToken: request.ClearToken,
+		}
 		settings, err := service.Update(r.Context(), actor.ID, patch)
 		if err != nil {
 			writeError(w, r, logger, err)
@@ -77,10 +86,11 @@ func handleAdminUpdateWebhook(service AdminWebhookService, logger *slog.Logger) 
 
 func newAdminWebhookResponse(settings domain.WebhookSettings) adminWebhookResponse {
 	return adminWebhookResponse{
-		URL:       settings.URL,
-		Active:    settings.Active,
-		Events:    settings.EnabledEvents(),
-		CreatedAt: formatAdminTime(settings.CreatedAt),
-		UpdatedAt: formatAdminTime(settings.UpdatedAt),
+		URL:             settings.URL,
+		Active:          settings.Active,
+		Events:          settings.EnabledEvents(),
+		TokenConfigured: settings.Token != "",
+		CreatedAt:       formatAdminTime(settings.CreatedAt),
+		UpdatedAt:       formatAdminTime(settings.UpdatedAt),
 	}
 }

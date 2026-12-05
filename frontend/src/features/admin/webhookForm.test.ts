@@ -24,4 +24,14 @@ describe('validação do webhook', () => {
   it('rejeita URL sem esquema', () => {
     expect(validateWebhookInput('somente/caminho', true).url).toContain('URL absoluta')
   })
+
+  it('valida o token junto com a URL', () => {
+    expect(validateWebhookInput('https://hooks.exemplo.invalid', true, '').token).toBeUndefined()
+    expect(
+      validateWebhookInput('https://hooks.exemplo.invalid', true, 'segredo').token,
+    ).toBeUndefined()
+    expect(
+      validateWebhookInput('https://hooks.exemplo.invalid', true, 'com espaço').token,
+    ).toContain('não pode conter espaços')
+  })
 })

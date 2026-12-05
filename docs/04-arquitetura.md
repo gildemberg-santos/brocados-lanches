@@ -361,7 +361,19 @@ O notificador lê configuração e `whatsapp` da loja em uma única consulta ao 
 
 Os dois PATCH do documento único são disjuntos: a configuração operacional da loja atualiza apenas os campos da loja e o PATCH owner-only atualiza somente `webhook`. Assim, uma leitura obsoleta em uma tela não restaura a configuração da outra.
 
+Quando a automação de destino exige autenticação, o `owner` grava um token opcional em `store_settings.webhook.token`, enviado como `Authorization: Bearer` em cada POST (D-062). O token entra apenas na configuração, nunca na resposta da API, no log ou na auditoria; a resposta informa somente `tokenConfigured`. Configuração sem token continua enviando sem o cabeçalho, preservando destinos que não exigem autenticação.
+
 Diferente do WebSocket, o webhook é um canal externo e carrega PII no corpo; por isso a URL não é devolvida a `operator`, não entra em auditoria e o usuário aceitou explicitamente o risco de SSRF e de envio a terceiros (D-042).
+
+### 6.7.1 Impressão de pedidos
+
+O mesmo gancho pós-persistência aciona um notificador de impressão (`internal/platform/printer`), uma integração HTTP separada do webhook de notificações. A configuração fica em `store_settings.print` e é administrada por `owner` em `/admin/integracoes/impressao`; o disparo automático ocorre em `POST /orders` somente quando o pedido é criado de fato, e o replay de idempotência não reimprime (D-061).
+
+O notificador envia `POST` ao endpoint configurado com `{ "content": "<texto puro>" }`, timeout de 10 s, sem retry, sem fila e sem seguir redirecionamentos. O texto é gerado no servidor por `service.BuildPrintContent` a partir do snapshot congelado do pedido, sem markdown, emoji ou HTML. A chamada automática roda em goroutine com contexto desvinculado da requisição; falha da impressora não altera o pedido e registra apenas a categoria do erro, nunca o conteúdo ou a URL.
+
+Como no webhook, a extensão local pode exigir um token opcional em `store_settings.print.token`, enviado como `Authorization: Bearer`; o segredo é gravado pelo `owner` no painel, não volta na leitura e não entra em log ou auditoria (D-062).
+
+O operador também pode reenviar a impressão pelo detalhe do pedido (`POST /admin/orders/{id}/print`). Nesse caso a chamada é síncrona para que a tela saiba do resultado, mas continua sem alterar o pedido. Falhas externas são traduzidas em `409 PRINT_NOT_CONFIGURED`, `504 PRINT_TIMEOUT`, `502 PRINT_FAILED` e `502 PRINT_UNAUTHORIZED` (token recusado pela extensão), que não geram evento de Sentry por serem falhas operacionais; erros internos seguem o fluxo normal de `500`.
 
 ### 6.8 Monitoramento de erros
 

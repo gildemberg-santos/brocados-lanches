@@ -38,6 +38,12 @@ func (f *fakeAdminWebhookHandlerService) Update(_ context.Context, actorID strin
 	if patch.Events != nil {
 		updated.Events = append([]string(nil), (*patch.Events)...)
 	}
+	if patch.Token != nil {
+		updated.Token = *patch.Token
+	}
+	if patch.ClearToken != nil && *patch.ClearToken {
+		updated.Token = ""
+	}
 	return updated, f.err
 }
 
@@ -103,6 +109,49 @@ func TestAdminUpdateWebhookUsesAuthenticatedActor(t *testing.T) {
 	if service.received.Events == nil || len(*service.received.Events) != 2 ||
 		(*service.received.Events)[1] != domain.WebhookEventKeyDelivered {
 		t.Fatalf("eventos não recebidos: %+v", service.received)
+	}
+}
+
+func TestAdminWebhookTokenIsWriteOnly(t *testing.T) {
+	service := &fakeAdminWebhookHandlerService{settings: domain.WebhookSettings{
+		URL: "https://hooks.exemplo.invalid/hook", Active: true, Token: "segredo-local",
+	}}
+	router := NewRouter(Dependencies{
+		AdminAuth:   newAdminOwnerAuth(),
+		AdminCookie: AdminCookieConfig{Name: "brocados_admin"},
+		Webhooks:    service,
+		Logger:      slog.New(slog.NewTextHandler(io.Discard, nil)),
+	})
+
+	getResponse := httptest.NewRecorder()
+	router.ServeHTTP(getResponse, newAdminRequest(http.MethodGet, "/api/v1/admin/integrations/webhook", ""))
+	if getResponse.Code != http.StatusOK {
+		t.Fatalf("GET status = %d", getResponse.Code)
+	}
+	if strings.Contains(getResponse.Body.String(), "segredo-local") {
+		t.Fatal("GET expôs o token gravado")
+	}
+	if !strings.Contains(getResponse.Body.String(), `"tokenConfigured":true`) {
+		t.Fatalf("GET deveria indicar token configurado: %s", getResponse.Body.String())
+	}
+
+	updateResponse := httptest.NewRecorder()
+	router.ServeHTTP(updateResponse, newAdminRequest(
+		http.MethodPatch,
+		"/api/v1/admin/integrations/webhook",
+		`{"token":"novo-token"}`,
+	))
+	if updateResponse.Code != http.StatusOK {
+		t.Fatalf("PATCH status = %d body=%s", updateResponse.Code, updateResponse.Body.String())
+	}
+	if service.received.Token == nil || *service.received.Token != "novo-token" {
+		t.Fatalf("token recebido = %+v", service.received.Token)
+	}
+	if strings.Contains(updateResponse.Body.String(), "novo-token") {
+		t.Fatal("PATCH devolveu o token")
+	}
+	if !strings.Contains(updateResponse.Body.String(), `"tokenConfigured":true`) {
+		t.Fatalf("PATCH deveria indicar token configurado: %s", updateResponse.Body.String())
 	}
 }
 

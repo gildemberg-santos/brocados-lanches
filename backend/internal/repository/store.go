@@ -19,7 +19,10 @@ type webhookSettingsDocument struct {
 	Active bool   `bson:"active"`
 	// Sem omitempty: nil (configuração legada) e lista vazia (nenhum evento)
 	// precisam ser gravados de forma distinta.
-	Events    []string  `bson:"events"`
+	Events []string `bson:"events"`
+	// Token é o segredo opcional do cabeçalho Authorization. Nunca é exposto
+	// pela API nem gravado na auditoria.
+	Token     string    `bson:"token"`
 	CreatedAt time.Time `bson:"createdAt"`
 	UpdatedAt time.Time `bson:"updatedAt"`
 }
@@ -31,6 +34,14 @@ type pixSettingsDocument struct {
 	MerchantCity string    `bson:"merchantCity"`
 	CreatedAt    time.Time `bson:"createdAt"`
 	UpdatedAt    time.Time `bson:"updatedAt"`
+}
+
+type printSettingsDocument struct {
+	URL       string    `bson:"url"`
+	Active    bool      `bson:"active"`
+	Token     string    `bson:"token"`
+	CreatedAt time.Time `bson:"createdAt"`
+	UpdatedAt time.Time `bson:"updatedAt"`
 }
 
 type storeSettingsDocument struct {
@@ -45,6 +56,7 @@ type storeSettingsDocument struct {
 	CardFeePercent float64                 `bson:"cardFeePercent,omitempty"`
 	Webhook        webhookSettingsDocument `bson:"webhook,omitempty"`
 	Pix            pixSettingsDocument     `bson:"pix,omitempty"`
+	Print          printSettingsDocument   `bson:"print,omitempty"`
 	CreatedAt      time.Time               `bson:"createdAt"`
 	UpdatedAt      time.Time               `bson:"updatedAt"`
 }
@@ -74,6 +86,7 @@ func (d storeSettingsDocument) toDomain() domain.StoreSettings {
 			URL:       d.Webhook.URL,
 			Active:    d.Webhook.Active,
 			Events:    d.Webhook.Events,
+			Token:     d.Webhook.Token,
 			CreatedAt: d.Webhook.CreatedAt,
 			UpdatedAt: d.Webhook.UpdatedAt,
 		},
@@ -84,6 +97,13 @@ func (d storeSettingsDocument) toDomain() domain.StoreSettings {
 			MerchantCity: d.Pix.MerchantCity,
 			CreatedAt:    d.Pix.CreatedAt,
 			UpdatedAt:    d.Pix.UpdatedAt,
+		},
+		Print: domain.PrintSettings{
+			URL:       d.Print.URL,
+			Active:    d.Print.Active,
+			Token:     d.Print.Token,
+			CreatedAt: d.Print.CreatedAt,
+			UpdatedAt: d.Print.UpdatedAt,
 		},
 		CreatedAt: d.CreatedAt,
 		UpdatedAt: d.UpdatedAt,

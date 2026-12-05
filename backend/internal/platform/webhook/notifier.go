@@ -140,6 +140,11 @@ func (n *Notifier) deliver(base context.Context, event domain.WebhookEvent) {
 	request.Header.Set("Content-Type", contentTypeHeader)
 	request.Header.Set("User-Agent", userAgent)
 	request.Header.Set(eventHeader, event.Type)
+	// A extensão local só aceita o POST com o token configurado. Sem token no
+	// painel, nenhum cabeçalho é enviado: o destino pode rodar sem autenticação.
+	if token := strings.TrimSpace(settings.Token); token != "" {
+		request.Header.Set("Authorization", "Bearer "+token)
+	}
 
 	response, err := n.client.Do(request)
 	if err != nil {
@@ -151,7 +156,7 @@ func (n *Notifier) deliver(base context.Context, event domain.WebhookEvent) {
 	// Redirecionamentos não são seguidos; antes de 400, ainda indicam que o
 	// destino configurado não aceitou a notificação.
 	if response.StatusCode >= http.StatusMultipleChoices {
-		n.logger.Warn("webhook delivery failed", "status", response.StatusCode)
+		n.logger.Warn("webhook delivery failed", "status", response.StatusCode, "reason", statusReason(response.StatusCode))
 		return
 	}
 	n.logger.Info("webhook delivered", "status", response.StatusCode, "event", event.Type)
@@ -165,6 +170,19 @@ func failureReason(err error) string {
 		return "timeout"
 	}
 	return "transport"
+}
+
+// statusReason diferencia autenticação recusada de falha qualquer do destino.
+// O status é um número, então não expõe dado pessoal em log.
+func statusReason(status int) string {
+	switch status {
+	case http.StatusUnauthorized, http.StatusForbidden:
+		return "unauthorized"
+	case http.StatusRequestTimeout, http.StatusGatewayTimeout:
+		return "timeout"
+	default:
+		return "http_status"
+	}
 }
 
 func isTimeout(err error) bool {

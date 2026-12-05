@@ -86,14 +86,16 @@ export function isCancellationAllowed(status: string): boolean {
 /** Erro de API transformado em mensagem operacional, sem expor detalhes internos. */
 export function adminOrderErrorMessage(
   error: unknown,
-  action: 'load' | 'status' | 'delete',
+  action: 'load' | 'status' | 'delete' | 'print',
 ): string {
   const fallback =
     action === 'load'
       ? 'Não foi possível carregar os pedidos. Tente novamente.'
       : action === 'delete'
         ? 'Não foi possível excluir o pedido. Tente novamente.'
-        : 'Não foi possível atualizar o pedido. Tente novamente.'
+        : action === 'print'
+          ? 'Não foi possível imprimir o pedido. Tente novamente.'
+          : 'Não foi possível atualizar o pedido. Tente novamente.'
 
   if (!(error instanceof ApiError)) {
     return fallback
@@ -106,6 +108,21 @@ export function adminOrderErrorMessage(
   }
   if (error.status === 404 && action === 'delete') {
     return 'Este pedido já não está na fila. Atualize a lista e tente novamente.'
+  }
+  if (error.status === 404 && action === 'print') {
+    return 'Este pedido já não está disponível. Atualize a lista e tente novamente.'
+  }
+  if (error.code === 'PRINT_NOT_CONFIGURED') {
+    return 'A impressão está desativada. Configure a integração em Impressão.'
+  }
+  if (error.code === 'PRINT_UNAUTHORIZED') {
+    return 'A extensão recusou o token de impressão. Confira o token em Integrações → Impressão.'
+  }
+  if (error.code === 'PRINT_TIMEOUT') {
+    return 'A impressora demorou demais para responder. Verifique o equipamento e tente novamente.'
+  }
+  if (error.code === 'PRINT_FAILED') {
+    return 'A impressora não aceitou o pedido. Verifique o equipamento e tente novamente.'
   }
   if (error.status === 409) {
     return 'O pedido mudou de status enquanto você operava. Atualize a tela e tente novamente.'

@@ -195,6 +195,7 @@ func handleCreateOrder(
 	phoneLimiter *ratelimit.Limiter,
 	hub *realtime.Hub,
 	notifier OrderNotifier,
+	printer OrderPrinter,
 	logger *slog.Logger,
 ) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -237,6 +238,11 @@ func handleCreateOrder(
 					Type:  domain.WebhookEventOrderCreated,
 					Order: order,
 				})
+			}
+			if printer != nil {
+				// A impressão automática é best-effort e nunca bloqueia a
+				// resposta: se a extensão estiver offline, o pedido continua salvo.
+				printer.Notify(r.Context(), order)
 			}
 		}
 

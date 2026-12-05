@@ -97,8 +97,9 @@ make test-e2e          # Playwright com API isolada em brocados_test
 | Status | Todas as transições válidas e inválidas, motivo, concorrência; ações contextuais e confirmação no painel | US-072 |
 | Exclusão manual | 204 após remoção, 404 para ID inválido/removido, 403 para operator, qualquer status, auditoria sem PII, sem webhook, evento só no painel, confirmação e erro amigável na fila | US-077, D-051 |
 | Auditoria | Mutação gera log, owner lê, sem PII | US-073 |
-| Webhook | URL absoluta com qualquer esquema e host, exigência de URL quando ativo, payload `{number, storeNumber, message}` com os dois destinatários e número da loja ausente sem envio, cabeçalho de evento, replay sem duplicata, falha de transporte sem bloqueio, 403 para operator, auditoria sem URL e formulário owner-only | US-075, D-046 |
+| Webhook | URL absoluta com qualquer esquema e host, exigência de URL quando ativo, payload `{number, storeNumber, message}` com os dois destinatários e número da loja ausente sem envio, cabeçalho de evento, replay sem duplicata, falha de transporte sem bloqueio, 403 para operator, auditoria sem URL, token opcional enviado como Bearer e nunca devolvido, formulário owner-only | US-075, D-046, D-062 |
 | Seleção de eventos do webhook | Chaves válidas/repetidas/desconhecidas, lista vazia, configuração legada com todos os eventos, filtro do notificador por criação/status, cabeçalho inalterado, auditoria sem URL e checkboxes no painel | US-076, D-048 |
+| Impressão de pedidos | URL absoluta com qualquer esquema, exigência de URL quando ativo, payload `{content}` a partir do snapshot, disparo automático só na criação, replay sem reimpressão, timeout/falha sem alterar o pedido, manual com `409/502/504` e `502 PRINT_UNAUTHORIZED` para token recusado, auditoria sem URL/token, token opcional Bearer nunca devolvido e tela owner-only | D-061, D-062 |
 | SEO | Título, descrição, JSON-LD, sitemap | US-081 |
 | A11y | Teclado, foco, rótulos, contraste, 44 px, reduced motion | US-082 |
 | LGPD | PII fora de log, retenção, acompanhamento mínimo | US-080, US-093 |
@@ -335,6 +336,31 @@ Estes cenários precisam existir em teste automatizado e, quando possível, em E
 - **Dado** total cotado exibido e alteração de preço ou taxa no servidor antes do envio.
 - **Quando** o cliente envia o pedido com `expectedTotalCents` divergente do total recalculado.
 - **Então** a API responde `409 CONFLICT` sem persistir, o checkout recota e mantém o carrinho para nova tentativa; o BR Code ainda não existe nessa etapa.
+
+### 5.29 Impressão automática e segunda via (D-061)
+
+- **Dado** integração de impressão ativa com URL válida.
+- **Quando** `POST /orders` grava um pedido novo.
+- **Então** o servidor envia `POST {content}` para o endpoint com o texto puro do snapshot, sem bloquear a resposta `201`; falha da impressora não altera o pedido.
+- **Quando** a mesma `Idempotency-Key` é repetida e a API responde o replay `200`.
+- **Então** nenhum novo trabalho de impressão é enviado.
+- **Dado** integração desativada, timeout ou resposta não `2xx` da extensão.
+- **Quando** o operador aciona “Imprimir pedido” no detalhe.
+- **Então** a API responde `409 PRINT_NOT_CONFIGURED`, `504 PRINT_TIMEOUT`, `502 PRINT_UNAUTHORIZED` ou `502 PRINT_FAILED` sem gerar evento de Sentry e o pedido permanece inalterado.
+- **Dado** `operator` ou chamada pública à configuração.
+- **Quando** tenta ler ou alterar `GET/PATCH /admin/integrations/print`.
+- **Então** recebe `403`/`401`; a auditoria registra apenas `active`, `urlConfigured` e `tokenConfigured`, e a tela é restrita a `owner`.
+
+### 5.30 Token das integrações de saída (D-062)
+
+- **Dado** token configurado no webhook de notificações ou na impressão.
+- **Quando** o servidor dispara o POST.
+- **Então** envia `Authorization: Bearer <token>`; sem token, nenhum cabeçalho de autenticação é enviado.
+- **Quando** a extensão responde `401`/`403` ao envio manual de impressão.
+- **Então** a API responde `502 PRINT_UNAUTHORIZED` com orientação para conferir o token, sem acionar o interceptor de sessão expirada do painel.
+- **Dado** leitura/escrita da configuração.
+- **Quando** o token é gravado ou removido (`clearToken`).
+- **Então** a API devolve apenas `tokenConfigured`, nunca o segredo; a auditoria também registra só `tokenConfigured`; campo vazio preserva o token e `clearToken` tem precedência.
 
 ---
 

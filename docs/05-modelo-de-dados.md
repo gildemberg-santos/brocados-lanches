@@ -61,6 +61,7 @@ Documento único `_id: "main"`.
 | `address` | string | sim | Endereço completo |
 | `webhook` | object | não | Configuração de notificações (D-042); ausente equivale a desativado |
 | `pix` | object | não | Configuração do BR Code estático (D-053); ausente equivale a desativado |
+| `print` | object | não | Configuração do webhook de impressão (D-061); ausente equivale a desativado |
 | `createdAt` | datetime | sim | UTC |
 | `updatedAt` | datetime | sim | UTC |
 
@@ -91,6 +92,7 @@ Regras:
   "url": "https://integracao.exemplo.com/pedidos",
   "active": true,
   "events": ["order.created", "order.confirmed"],
+  "token": "segredo-local",
   "createdAt": "2026-11-26T12:00:00Z",
   "updatedAt": "2026-11-26T12:00:00Z"
 }
@@ -100,6 +102,7 @@ Regras:
 - `events` contém as chaves habilitadas pelo `owner` (D-048): `order.created`, `order.confirmed`, `order.preparing`, `order.ready`, `order.out_for_delivery`, `order.picked_up`, `order.delivered` e `order.cancelled`. Sem o campo (documentos antigos) todos os eventos são enviados; com `events: []`, nenhum é enviado. As chaves são validadas na gravação, sem duplicatas.
 - O corpo do POST contém `number` (telefone do cliente congelado no pedido), `storeNumber` (`whatsapp` da loja, lido junto com a configuração) e `message`; por isso o campo é sensível e a leitura pela API é restrita a `owner` (D-046).
 - O envio é best-effort, assíncrono, sem retry e sem fila persistida; uma falha nunca altera o pedido já gravado.
+- `token` é opcional (até 512 caracteres, sem espaços ou caracteres de controle) e é enviado como `Authorization: Bearer` em cada POST (D-062). Sem token, nenhum cabeçalho de autenticação é enviado.
 
 `pix`:
 
@@ -119,6 +122,24 @@ Regras:
 - `GET /store` devolve chave/nome/cidade somente quando `active = true`; configuração desativada ou ausente devolve `active: false` e campos vazios.
 - O BR Code é montado no navegador com o total da cotação e TXID `***`, sem gateway, PSP ou confirmação automática. O pedido continua gravado no servidor antes do handoff.
 - O PATCH da loja não altera `pix`, e o PATCH do Pix não altera campos operacionais da loja (D-053).
+
+`print`:
+
+```json
+{
+  "url": "http://127.0.0.1:9100/print",
+  "active": true,
+  "token": "segredo-local",
+  "createdAt": "2026-12-04T12:00:00Z",
+  "updatedAt": "2026-12-04T12:00:00Z"
+}
+```
+
+- Ativo exige `url` com até 2048 caracteres; a URL é absoluta e aceita qualquer esquema e host, inclusive rede interna (D-061).
+- O envio é best-effort e assíncrono na criação do pedido; o manual é síncrono e não altera o snapshot. Falha de impressão nunca altera o pedido.
+- O conteúdo impresso é derivado do snapshot do pedido, sem PII em log ou auditoria; a auditoria registra apenas `active`, `urlConfigured` e `tokenConfigured`.
+- `token` é opcional (até 512 caracteres, sem espaços ou caracteres de controle) e é enviado como `Authorization: Bearer` em cada POST (D-062). Sem token, nenhum cabeçalho de autenticação é enviado.
+- O PATCH da loja não altera `print`, e o PATCH da impressão não altera campos operacionais da loja nem as demais integrações.
 
 ### 3.2 `categories`
 
@@ -418,7 +439,7 @@ Regra de expiração: `expiresAt` é sempre `min(now + 8 h, absoluteExpiresAt)`.
 | `_id` | ObjectID | sim | |
 | `actorId` | ObjectID | sim | Usuário admin |
 | `action` | string | sim | `create`, `update` ou `delete` |
-| `entity` | string | sim | `categories`, `products`, `addons`, `delivery_zones`, `store_settings`, `webhook_settings`, `pix_settings`, `admin_users`, `uploads` ou `orders` |
+| `entity` | string | sim | `categories`, `products`, `addons`, `delivery_zones`, `store_settings`, `webhook_settings`, `pix_settings`, `print_settings`, `admin_users`, `uploads` ou `orders` |
 | `entityId` | string | sim | ID alvo |
 | `before` | object | não | Snapshot mínimo |
 | `after` | object | não | Snapshot mínimo |
@@ -433,7 +454,7 @@ Regra de expiração: `expiresAt` é sempre `min(now + 8 h, absoluteExpiresAt)`.
 Regras:
 
 - Não guardar senha, token, telefone, endereço ou observação.
-- `before`/`after` guardam apenas campos relevantes e não PII: em `store_settings`, somente `name`, `isOpen` e `deliveryTime`; em `webhook_settings`, somente `active`, `urlConfigured` e a lista efetiva de `events` (nunca a URL); em `pix_settings`, somente `active`, `keyConfigured`, `nameConfigured` e `cityConfigured` (nunca os valores).
+- `before`/`after` guardam apenas campos relevantes e não PII: em `store_settings`, somente `name`, `isOpen` e `deliveryTime`; em `webhook_settings`, somente `active`, `urlConfigured`, `tokenConfigured` e a lista efetiva de `events` (nunca a URL ou o token); em `pix_settings`, somente `active`, `keyConfigured`, `nameConfigured` e `cityConfigured` (nunca os valores); em `print_settings`, somente `active`, `urlConfigured` e `tokenConfigured` (nunca a URL ou o token).
 - Na exclusão manual de pedido (D-051), `action` é `delete`, `after` é omitido e `before` contém apenas `number`, `status`, `fulfillment` e `totalCents`.
 - A mutação e a auditoria são gravadas na mesma transação quando o MongoDB suporta; em standalone, em sequência.
 - Retenção de 12 meses; após isso, arquivar ou anonimizar.

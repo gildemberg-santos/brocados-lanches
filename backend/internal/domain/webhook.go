@@ -69,7 +69,11 @@ type WebhookSettings struct {
 	// Events são as chaves habilitadas. Nil representa a configuração gravada
 	// antes da seleção por evento e equivale a todos habilitados; uma fatia
 	// vazia (não nil) significa explicitamente nenhum evento habilitado.
-	Events    []string
+	Events []string
+	// Token é o segredo opcional enviado como Bearer no cabeçalho
+	// Authorization. Fica apenas no documento da loja e nunca é devolvido pela
+	// API; a resposta informa somente se existe um token configurado.
+	Token     string
 	CreatedAt time.Time
 	UpdatedAt time.Time
 }
@@ -130,6 +134,9 @@ func (s WebhookSettings) Validate() error {
 	if err := validateWebhookEvents(s.Events); err != nil {
 		return err
 	}
+	if err := validateIntegrationToken(s.Token); err != nil {
+		return err
+	}
 	if s.Active && value == "" {
 		return invalid("url", CodeRequired, "is required when webhook is active")
 	}
@@ -168,15 +175,18 @@ func validateWebhookEvents(events []string) error {
 
 // WebhookSettingsPatch contém apenas os campos editáveis pelo painel. Events
 // nil preserva a seleção atual; uma fatia vazia desabilita todos os eventos.
+// Token nil preserva o segredo atual; ClearToken remove o token gravado.
 type WebhookSettingsPatch struct {
-	URL    *string
-	Active *bool
-	Events *[]string
+	URL        *string
+	Active     *bool
+	Events     *[]string
+	Token      *string
+	ClearToken *bool
 }
 
 // Empty indica que o PATCH não trouxe nenhum campo conhecido.
 func (p WebhookSettingsPatch) Empty() bool {
-	return p.URL == nil && p.Active == nil && p.Events == nil
+	return p.URL == nil && p.Active == nil && p.Events == nil && p.Token == nil && p.ClearToken == nil
 }
 
 // Apply devolve a configuração resultante sem alterar a atual.
@@ -194,5 +204,6 @@ func (p WebhookSettingsPatch) Apply(current WebhookSettings) WebhookSettings {
 			updated.Events = append(updated.Events, strings.TrimSpace(event))
 		}
 	}
+	updated.Token = applyIntegrationToken(current.Token, p.Token, p.ClearToken)
 	return updated
 }

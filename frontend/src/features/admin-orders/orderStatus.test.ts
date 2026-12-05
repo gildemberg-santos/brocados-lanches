@@ -84,6 +84,12 @@ describe('adminOrderErrorMessage', () => {
     ).toBe('Não foi possível excluir o pedido. Tente novamente.')
   })
 
+  it('explica token de impressão recusado', () => {
+    expect(
+      adminOrderErrorMessage(new ApiError(502, 'PRINT_UNAUTHORIZED', 'raw'), 'print'),
+    ).toContain('recusou o token')
+  })
+
   it('orienta quando o pedido já foi excluído por outra sessão', () => {
     expect(adminOrderErrorMessage(new ApiError(404, 'NOT_FOUND', 'raw'), 'delete')).toContain(
       'já não está na fila',

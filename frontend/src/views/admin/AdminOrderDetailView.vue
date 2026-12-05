@@ -4,6 +4,7 @@ import { RouterLink, useRoute } from 'vue-router'
 
 import ErrorState from '../../components/ErrorState.vue'
 import LoadingSkeleton from '../../components/LoadingSkeleton.vue'
+import BaseButton from '../../components/BaseButton.vue'
 import PriceText from '../../components/PriceText.vue'
 import OrderStatusActions from '../../components/admin/OrderStatusActions.vue'
 import OrderStatusBadge from '../../components/admin/OrderStatusBadge.vue'
@@ -51,6 +52,12 @@ async function changeStatus(request: AdminOrderStatusRequest): Promise<void> {
       })
     }
   }
+}
+
+async function printOrder(): Promise<void> {
+  const current = order.value
+  if (!current) return
+  await store.printOrder(current.id)
 }
 
 function load(): void {
@@ -141,6 +148,23 @@ watch(orderId, (next) => {
         :loading="store.actionLoading"
         @change="changeStatus"
       />
+
+      <section class="admin-page__section" aria-labelledby="order-print-title">
+        <h2 id="order-print-title">Impressão</h2>
+        <p class="admin-page__hint">
+          Reenvia o pedido já gravado para a impressora da loja. A impressão automática acontece na
+          criação; use este botão apenas quando precisar de uma segunda via.
+        </p>
+        <BaseButton
+          type="button"
+          variant="secondary"
+          :loading="store.printLoading"
+          :disabled="store.printLoading"
+          @click="printOrder"
+        >
+          Imprimir pedido
+        </BaseButton>
+      </section>
 
       <section class="admin-page__section" aria-labelledby="order-customer-title">
         <h2 id="order-customer-title">Cliente e entrega</h2>

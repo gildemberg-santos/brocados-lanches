@@ -156,6 +156,12 @@ const adminRoutes: RouteRecordRaw = {
       meta: { title: 'Pix', roles: ['owner'] },
     },
     {
+      path: 'integracoes/impressao',
+      name: 'admin-print',
+      component: () => import('../views/admin/AdminPrintView.vue'),
+      meta: { title: 'Impressão', roles: ['owner'] },
+    },
+    {
       path: 'conta',
       name: 'admin-account',
       component: () => import('../views/admin/AdminAccountView.vue'),

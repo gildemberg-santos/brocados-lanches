@@ -97,8 +97,9 @@ func (s *AdminWebhookService) Update(ctx context.Context, actorID string, patch 
 // As chaves de evento são identificadores, não dados pessoais.
 func webhookSnapshot(settings domain.WebhookSettings) map[string]any {
 	return map[string]any{
-		"active":        settings.Active,
-		"urlConfigured": settings.URL != "",
-		"events":        settings.EnabledEvents(),
+		"active":          settings.Active,
+		"urlConfigured":   settings.URL != "",
+		"tokenConfigured": settings.Token != "",
+		"events":          settings.EnabledEvents(),
 	}
 }

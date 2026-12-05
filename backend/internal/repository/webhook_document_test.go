@@ -48,6 +48,31 @@ func TestWebhookEventsBSONRoundTrip(t *testing.T) {
 	}
 }
 
+func TestWebhookTokenBSONRoundTrip(t *testing.T) {
+	settings := domain.StoreSettings{
+		Name: "Brocados",
+		Webhook: domain.WebhookSettings{
+			URL: "https://hooks.exemplo.invalid", Active: true, Token: "segredo-local",
+		},
+	}
+
+	document := newStoreSettingsDocument(settings)
+	if document.Webhook.Token != "segredo-local" {
+		t.Fatalf("token no documento = %q", document.Webhook.Token)
+	}
+	raw, err := bson.Marshal(document)
+	if err != nil {
+		t.Fatalf("bson.Marshal: %v", err)
+	}
+	var decoded storeSettingsDocument
+	if err := bson.Unmarshal(raw, &decoded); err != nil {
+		t.Fatalf("bson.Unmarshal: %v", err)
+	}
+	if decoded.toDomain().Webhook.Token != "segredo-local" {
+		t.Fatalf("token após leitura = %q", decoded.toDomain().Webhook.Token)
+	}
+}
+
 func TestNewStoreSettingsDocumentCopiesWebhookEvents(t *testing.T) {
 	events := []string{domain.WebhookEventKeyConfirmed}
 	settings := domain.StoreSettings{

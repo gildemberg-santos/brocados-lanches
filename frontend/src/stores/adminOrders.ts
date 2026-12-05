@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
 import { adminOrderErrorMessage } from '../features/admin-orders/orderStatus'
+import { printAdminOrder } from '../services/adminPrint'
 import {
   deleteAdminOrder,
   fetchAdminOrder,
@@ -51,6 +52,7 @@ export const useAdminOrdersStore = defineStore('adminOrders', () => {
   const deleteLoading = ref(false)
   const deleteError = ref('')
   const deleteSuccess = ref('')
+  const printLoading = ref(false)
 
   const isEmpty = computed(() => state.value === 'success' && orders.value.length === 0)
   const totalPages = computed(() => meta.value.totalPages)
@@ -204,6 +206,23 @@ export const useAdminOrdersStore = defineStore('adminOrders', () => {
     }
   }
 
+  /** Reenvia o pedido para a impressão; o resultado reaproveita o feedback da ação. */
+  async function printOrder(id: string): Promise<boolean> {
+    printLoading.value = true
+    actionError.value = ''
+    actionSuccess.value = ''
+    try {
+      const result = await printAdminOrder(id)
+      actionSuccess.value = `Pedido #${result.orderNumber} enviado para a impressora.`
+      return true
+    } catch (cause: unknown) {
+      actionError.value = adminOrderErrorMessage(cause, 'print')
+      return false
+    } finally {
+      printLoading.value = false
+    }
+  }
+
   return {
     state,
     orders,
@@ -221,6 +240,7 @@ export const useAdminOrdersStore = defineStore('adminOrders', () => {
     deleteLoading,
     deleteError,
     deleteSuccess,
+    printLoading,
     load,
     refreshFromEvent,
     applyFilters,
@@ -230,5 +250,6 @@ export const useAdminOrdersStore = defineStore('adminOrders', () => {
     resetDetail,
     changeStatus,
     deleteOrder,
+    printOrder,
   }
 })

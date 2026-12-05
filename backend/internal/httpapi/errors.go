@@ -22,6 +22,10 @@ const (
 	codeForbidden          = "FORBIDDEN"
 	codeRateLimited        = "RATE_LIMITED"
 	codeInternalError      = "INTERNAL_ERROR"
+	codePrintNotConfigured = "PRINT_NOT_CONFIGURED"
+	codePrintFailed        = "PRINT_FAILED"
+	codePrintTimeout       = "PRINT_TIMEOUT"
+	codePrintUnauthorized  = "PRINT_UNAUTHORIZED"
 )
 
 type errorEnvelope struct {

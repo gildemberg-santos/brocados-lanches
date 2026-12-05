@@ -15,6 +15,7 @@ describe('store de webhook administrativo', () => {
       url: 'https://hooks.exemplo.invalid/path',
       active: true,
       events: ['order.created'],
+      tokenConfigured: false,
       createdAt: '2026-11-26T12:00:00Z',
       updatedAt: '2026-11-26T12:00:00Z',
     })
@@ -45,6 +46,7 @@ describe('store de webhook administrativo', () => {
       url: 'http://127.0.0.1:5678/hook',
       active: true,
       events: ['order.created'],
+      tokenConfigured: false,
       createdAt: '2026-11-26T12:00:00Z',
       updatedAt: '2026-11-26T12:00:00Z',
     })
