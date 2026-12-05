@@ -192,7 +192,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	webhookNotifier, err := webhook.NewNotifier(adminWebhookService, logger, service.NewWebhookMessageBuilder(cfg.AdminBaseURL))
+	webhookNotifier, err := webhook.NewNotifier(adminWebhookService, logger, service.NewWebhookMessageBuilder())
 	if err != nil {
 		return err
 	}

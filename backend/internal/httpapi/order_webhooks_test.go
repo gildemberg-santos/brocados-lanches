@@ -86,7 +86,7 @@ func TestCreateOrderDeliversWhatsAppAndPrintWebhooks(t *testing.T) {
 			StoreNumber: "+5585992358708",
 		}},
 		logger,
-		func(event domain.WebhookEvent) string { return service.BuildWebhookMessage(event, "") },
+		func(event domain.WebhookEvent) string { return service.BuildWebhookMessage(event) },
 	)
 	if err != nil {
 		t.Fatalf("webhook.NewNotifier: %v", err)

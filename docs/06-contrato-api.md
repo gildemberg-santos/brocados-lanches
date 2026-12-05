@@ -732,7 +732,7 @@ Resposta/corpo parcial:
 }
 ```
 
-- `number` é o telefone do cliente congelado no pedido e `storeNumber` é o `whatsapp` da loja configurado em `/admin/store`; ambos os destinatários são notificados no mesmo evento (D-046). `message` reaproveita o texto do handoff do WhatsApp, inclui o status legível após transições e termina com o link do pedido no painel quando `ADMIN_BASE_URL` está definida (D-049). O texto usa negrito do WhatsApp (`*...*`), emojis de seção, vírgula decimal e quebras de linha. Exemplo para o pedido #20:
+- `number` é o telefone do cliente congelado no pedido e `storeNumber` é o `whatsapp` da loja configurado em `/admin/store`; ambos os destinatários são notificados no mesmo evento (D-046). `message` reaproveita o texto do handoff do WhatsApp, inclui o status legível após transições e termina com o link público de acompanhamento do cliente (D-049, D-063). O texto usa negrito do WhatsApp (`*...*`), emojis de seção, vírgula decimal e quebras de linha. Exemplo para o pedido #20:
 
 ```text
 *Pedido #20* 🍔
@@ -756,10 +756,10 @@ Rua Manuel Alves da Cunha, 60
 Tabajarra, Aquiraz/CE
 CEP 61700-000
 
-🔗 Ver pedido no painel: http://localhost:5173/admin/pedidos/6b0913ed4c6162f4586e7774
+🔗 Acompanhar pedido: https://brocados-lanches.onrender.com/pedido/AQAZ922yT5jN8RPCva248g
 ```
 
-Em transições, o texto inclui `✅ Status: Confirmado` (ou o rótulo do status correspondente) antes do link. O link usa o `id` hexadecimal do pedido, não o `publicId`, e é montado como `<ADMIN_BASE_URL>/admin/pedidos/<id>`; no desenvolvimento o padrão é `http://localhost:5173`, enquanto em produção a variável deve ser definida com HTTPS ou o link é omitido até o domínio ser decidido (D-049). O cabeçalho `X-Brocados-Event` continua trazendo `order.created` para criação e `order.updated` para qualquer transição persistida: a seleção do painel não altera esse contrato (D-048). Internamente, o notificador converte cada transição para a chave `order.<status>` e só envia o POST se essa chave estiver habilitada; com seleção explícita, um status futuro sem opção correspondente não é enviado, e com configuração legada (sem `events`) todos são enviados.
+Em transições, o texto inclui `✅ Status: Confirmado` (ou o rótulo do status correspondente) antes do link. O link usa o `publicId` do pedido e é montado como `https://brocados-lanches.onrender.com/pedido/<publicId>` (domínio fixo, D-063), apontando para o acompanhamento público do cliente. O cabeçalho `X-Brocados-Event` continua trazendo `order.created` para criação e `order.updated` para qualquer transição persistida: a seleção do painel não altera esse contrato (D-048). Internamente, o notificador converte cada transição para a chave `order.<status>` e só envia o POST se essa chave estiver habilitada; com seleção explícita, um status futuro sem opção correspondente não é enviado, e com configuração legada (sem `events`) todos são enviados.
 - O evento é ignorado em replay de `Idempotency-Key` (resposta `200` com `Idempotent-Replayed: true`), para não duplicar notificação.
 - Os logs registram apenas categoria do erro, status HTTP e tipo do evento: sem URL completa, corpo, telefone, nome ou endereço.
 
