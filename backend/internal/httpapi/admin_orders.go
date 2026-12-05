@@ -202,6 +202,7 @@ func handleAdminUpdateOrderStatus(
 	orders AdminOrderService,
 	hub *realtime.Hub,
 	notifier OrderNotifier,
+	push OrderNotifier,
 	logger *slog.Logger,
 ) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -226,11 +227,15 @@ func handleAdminUpdateOrderStatus(
 			return
 		}
 		publishOrderEvent(hub, realtime.EventOrderUpdated, order)
+		event := domain.WebhookEvent{
+			Type:  domain.WebhookEventOrderUpdated,
+			Order: order,
+		}
 		if notifier != nil {
-			notifier.Notify(r.Context(), domain.WebhookEvent{
-				Type:  domain.WebhookEventOrderUpdated,
-				Order: order,
-			})
+			notifier.Notify(r.Context(), event)
+		}
+		if push != nil {
+			push.Notify(r.Context(), event)
 		}
 		writeJSON(w, http.StatusOK, adminItemEnvelope[adminOrderDetailResponse]{
 			Data: newAdminOrderDetailResponse(order),

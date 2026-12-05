@@ -641,3 +641,19 @@ Nunca colocar PII em:
 5. Haverá soft delete em pedidos? Não (D-051): cancelamento é status e a exclusão manual do `owner` é física, com auditoria mínima.
 6. `store_settings` terá múltiplos turnos por dia? Proposta: sim, `intervals[]`.
 7. O número do pedido pode ter lacunas? Proposta: sim, documentado.
+
+
+## push_subscriptions (D-064)
+
+Inscrições Web Push por dispositivo. Não armazena PII do pedido; o escopo público usa apenas o hash do token de histórico.
+
+- `_id` ObjectId
+- `kind` (`admin` | `public`)
+- `adminUserId` (string, quando `admin`)
+- `accessTokenHash` (string, quando `public`, SHA-256 do token de histórico)
+- `endpoint` (URL do push service)
+- `p256dh` (chave do navegador)
+- `auth` (segredo do navegador)
+- `createdAt`, `updatedAt`, `lastSuccessAt?`, `lastErrorAt?`
+
+Índices: `endpoint` único; `kind+adminUserId`; `kind+accessTokenHash`.

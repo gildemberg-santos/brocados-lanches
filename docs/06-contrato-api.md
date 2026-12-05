@@ -1030,3 +1030,34 @@ A V1 pode começar com este contrato em Markdown e evoluir para OpenAPI 3.1. Qua
 - mudanças incompatíveis são detectadas.
 
 Até lá, este documento é a referência e deve ser atualizado junto com o código.
+
+
+## 17. Push / PWA (D-064)
+
+### `GET /api/v1/push/public-key`
+Retorna a chave VAPID pública para inscrição do navegador.
+
+Resposta `200`:
+```json
+{ "data": { "publicKey": "...", "enabled": true } }
+```
+
+### `POST /api/v1/push/subscriptions` (público)
+Registra/atualiza inscrição Web Push do cliente. Requer `Authorization: Bearer <orderAccessToken>` (D-041). Sem token, `401`.
+
+Corpo:
+```json
+{ "endpoint": "https://...", "keys": { "p256dh": "...", "auth": "..." } }
+```
+Resposta: `204`.
+
+### `DELETE /api/v1/push/subscriptions` (público)
+Remove a inscrição do cliente. Mesmo auth e corpo (somente `endpoint` é necessário).
+
+### `POST /api/v1/admin/push/subscriptions` (admin)
+Registra/atualiza inscrição Web Push do operador autenticado (owner/operator). Resposta: `204`.
+
+### `DELETE /api/v1/admin/push/subscriptions` (admin)
+Remove a inscrição do operador autenticado.
+
+Regras: payload da notificação sem PII (apenas número/status/URL); envio assíncrono best-effort; inscrições expiradas (404/410) são removidas; sem VAPID configurado, o push fica desabilitado mas a API continua normal.

@@ -21,28 +21,31 @@ type Pinger interface {
 
 // Dependencies reúne o que o roteador precisa para funcionar.
 type Dependencies struct {
-	Pinger           Pinger
-	Catalog          CatalogService
-	Store            StoreService
-	Orders           OrderService
-	CustomerProfiles CustomerLookupService
-	AdminAuth        AdminAuthService
-	AdminCookie      AdminCookieConfig
-	AdminCatalog     AdminCatalogService
-	AdminStore       AdminStoreService
-	AdminOrders      AdminOrderService
-	AdminUsers       AdminUsersService
-	Webhooks         AdminWebhookService
-	Pix              AdminPixService
-	Print            AdminPrintService
-	Uploads          UploadService
-	Notifier         OrderNotifier
-	Printer          OrderPrinter
-	Events           *realtime.Hub
-	LoginLimiter     *ratelimit.Limiter
-	Limiters         Limiters
-	Logger           *slog.Logger
-	Reporter         Reporter
+	Pinger            Pinger
+	Catalog           CatalogService
+	Store             StoreService
+	Orders            OrderService
+	CustomerProfiles  CustomerLookupService
+	AdminAuth         AdminAuthService
+	AdminCookie       AdminCookieConfig
+	AdminCatalog      AdminCatalogService
+	AdminStore        AdminStoreService
+	AdminOrders       AdminOrderService
+	AdminUsers        AdminUsersService
+	Webhooks          AdminWebhookService
+	Pix               AdminPixService
+	Print             AdminPrintService
+	Uploads           UploadService
+	Notifier          OrderNotifier
+	Printer           OrderPrinter
+	Push              OrderNotifier
+	PushSubscriptions PushSubscriptionService
+	PushPublicKey     string
+	Events            *realtime.Hub
+	LoginLimiter      *ratelimit.Limiter
+	Limiters          Limiters
+	Logger            *slog.Logger
+	Reporter          Reporter
 }
 
 type healthResponse struct {
@@ -103,12 +106,15 @@ func NewRouter(deps Dependencies) http.Handler {
 		router.Get("/menu", limitByIP(limiters.Menu, handleMenu(deps.Catalog, logger)))
 		router.Get("/delivery-zones", handleDeliveryZones(deps.Catalog, logger))
 		router.Get("/uploads/{id}", handleGetUpload(deps.Uploads, logger))
+		router.Get("/push/public-key", handlePushPublicKey(deps.PushPublicKey))
+		router.Post("/push/subscriptions", limitByIP(limiters.Tracking, handleUpsertPublicPushSubscription(deps.PushSubscriptions, logger)))
+		router.Delete("/push/subscriptions", limitByIP(limiters.Tracking, handleDeletePublicPushSubscription(deps.PushSubscriptions, logger)))
 		router.Post(
 			"/customers/profile",
 			limitByIP(limiters.CustomerLookups, handleCustomerProfileLookup(deps.CustomerProfiles, limiters.CustomerPhones, logger)),
 		)
 		router.Post("/orders/quote", limitByIP(limiters.Quotes, handleQuote(deps.Orders, logger)))
-		router.Post("/orders", limitByIP(limiters.Orders, handleCreateOrder(deps.Orders, limiters.OrderPhones, deps.Events, deps.Notifier, deps.Printer, logger)))
+		router.Post("/orders", limitByIP(limiters.Orders, handleCreateOrder(deps.Orders, limiters.OrderPhones, deps.Events, deps.Notifier, deps.Push, deps.Printer, logger)))
 		router.Get("/orders/history", limitByIP(limiters.Tracking, handleOrderHistory(deps.Orders, limiters.HistoryTokens, logger)))
 		router.Get("/orders/{publicId}", limitByIP(limiters.Tracking, handleTrackOrder(deps.Orders, logger)))
 		router.Get("/orders/{publicId}/events", limitByIP(limiters.Tracking, handlePublicOrderEvents(deps.Events, logger)))
@@ -162,8 +168,11 @@ func NewRouter(deps Dependencies) http.Handler {
 				protected.Get("/orders", handleAdminListOrders(deps.AdminOrders, logger))
 				protected.Get("/orders/events", handleAdminOrderEvents(deps.Events, logger))
 				protected.Get("/orders/{id}", handleAdminGetOrder(deps.AdminOrders, logger))
-				protected.Patch("/orders/{id}/status", handleAdminUpdateOrderStatus(deps.AdminOrders, deps.Events, deps.Notifier, logger))
+				protected.Patch("/orders/{id}/status", handleAdminUpdateOrderStatus(deps.AdminOrders, deps.Events, deps.Notifier, deps.Push, logger))
 				protected.Post("/orders/{id}/print", handleAdminPrintOrder(deps.AdminOrders, deps.Printer, logger))
+
+				protected.Post("/push/subscriptions", handleUpsertAdminPushSubscription(deps.PushSubscriptions, logger))
+				protected.Delete("/push/subscriptions", handleDeleteAdminPushSubscription(deps.PushSubscriptions, logger))
 			})
 
 			admin.Group(func(protected chi.Router) {

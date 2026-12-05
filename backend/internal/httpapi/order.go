@@ -195,6 +195,7 @@ func handleCreateOrder(
 	phoneLimiter *ratelimit.Limiter,
 	hub *realtime.Hub,
 	notifier OrderNotifier,
+	push OrderNotifier,
 	printer OrderPrinter,
 	logger *slog.Logger,
 ) http.HandlerFunc {
@@ -233,11 +234,15 @@ func handleCreateOrder(
 		}
 		if !replayed {
 			publishOrderEvent(hub, realtime.EventOrderCreated, order)
+			event := domain.WebhookEvent{
+				Type:  domain.WebhookEventOrderCreated,
+				Order: order,
+			}
 			if notifier != nil {
-				notifier.Notify(r.Context(), domain.WebhookEvent{
-					Type:  domain.WebhookEventOrderCreated,
-					Order: order,
-				})
+				notifier.Notify(r.Context(), event)
+			}
+			if push != nil {
+				push.Notify(r.Context(), event)
 			}
 			if printer != nil {
 				// A impressão automática é best-effort e nunca bloqueia a

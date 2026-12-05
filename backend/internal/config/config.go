@@ -34,6 +34,12 @@ type Config struct {
 	SentryEnvironment  string
 	SentryRelease      string
 	SentryFlushTimeout time.Duration
+
+	// Web Push (VAPID) é opcional: sem as chaves, o app continua funcionando
+	// e apenas não envia notificações em segundo plano.
+	PushVAPIDPublicKey  string
+	PushVAPIDPrivateKey string
+	PushVAPIDSubject    string
 }
 
 // Load lê e valida a configuração a partir de getenv.
@@ -71,6 +77,10 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	cfg.SentryFlushTimeout = time.Duration(flushSeconds) * time.Second
 
+	cfg.PushVAPIDPublicKey = value(getenv("PUSH_VAPID_PUBLIC_KEY"), "")
+	cfg.PushVAPIDPrivateKey = value(getenv("PUSH_VAPID_PRIVATE_KEY"), "")
+	cfg.PushVAPIDSubject = value(getenv("PUSH_VAPID_SUBJECT"), "")
+
 	if err := validateEnv(cfg.Env); err != nil {
 		return Config{}, err
 	}
@@ -93,6 +103,9 @@ func Load(getenv func(string) string) (Config, error) {
 		return Config{}, fmt.Errorf("ADMIN_SESSION_COOKIE has invalid characters")
 	}
 	if err := validateBootstrap(cfg); err != nil {
+		return Config{}, err
+	}
+	if err := validatePushConfig(cfg); err != nil {
 		return Config{}, err
 	}
 
@@ -218,4 +231,28 @@ func validateBootstrap(cfg Config) error {
 		return nil
 	}
 	return fmt.Errorf("ADMIN_BOOTSTRAP_NAME, ADMIN_BOOTSTRAP_EMAIL and ADMIN_BOOTSTRAP_PASSWORD must be set together")
+}
+
+// PushEnabled indica se o envio Web Push está configurado.
+func (c Config) PushEnabled() bool {
+	return c.PushVAPIDPublicKey != "" && c.PushVAPIDPrivateKey != ""
+}
+
+func validatePushConfig(cfg Config) error {
+	public := strings.TrimSpace(cfg.PushVAPIDPublicKey)
+	private := strings.TrimSpace(cfg.PushVAPIDPrivateKey)
+	subject := strings.TrimSpace(cfg.PushVAPIDSubject)
+	if public == "" && private == "" && subject == "" {
+		return nil
+	}
+	if public == "" || private == "" {
+		return fmt.Errorf("PUSH_VAPID_PUBLIC_KEY and PUSH_VAPID_PRIVATE_KEY must be set together")
+	}
+	if subject == "" {
+		return fmt.Errorf("PUSH_VAPID_SUBJECT is required when web push is enabled")
+	}
+	if !strings.HasPrefix(subject, "mailto:") && !strings.HasPrefix(subject, "https://") && !strings.HasPrefix(subject, "http://") {
+		return fmt.Errorf("PUSH_VAPID_SUBJECT must start with mailto:, https:// or http://")
+	}
+	return nil
 }

@@ -207,6 +207,32 @@ export async function postEmpty(path: string): Promise<void> {
   })
 }
 
+/** POST com corpo JSON, para endpoints que respondem 204. */
+export async function postNoContent(
+  path: string,
+  value: unknown,
+  options: RequestOptions = {},
+): Promise<void> {
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+    ...options.headers,
+  }
+  return performRequest('POST', path, async (signal) => {
+    const response = await fetch(`${API_BASE_URL}${path}`, {
+      method: 'POST',
+      headers,
+      credentials: 'include',
+      body: JSON.stringify(value),
+      signal,
+    })
+
+    if (!response.ok) {
+      throw await parseError(response)
+    }
+  })
+}
+
 /** DELETE sem corpo, para endpoints que respondem 204. */
 export async function deleteEmpty(path: string): Promise<void> {
   return performRequest('DELETE', path, async (signal) => {
@@ -216,6 +242,27 @@ export async function deleteEmpty(path: string): Promise<void> {
         Accept: 'application/json',
       },
       credentials: 'include',
+      signal,
+    })
+
+    if (!response.ok) {
+      throw await parseError(response)
+    }
+  })
+}
+
+/** DELETE com corpo JSON, para endpoints que respondem 204. */
+export async function deleteJson(path: string, value: unknown, options: RequestOptions = {}): Promise<void> {
+  return performRequest('DELETE', path, async (signal) => {
+    const response = await fetch(`${API_BASE_URL}${path}`, {
+      method: 'DELETE',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+      credentials: 'include',
+      body: JSON.stringify(value),
       signal,
     })
 

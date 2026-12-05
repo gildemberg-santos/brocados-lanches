@@ -8,12 +8,15 @@ import EmptyState from '../components/EmptyState.vue'
 import ErrorState from '../components/ErrorState.vue'
 import LoadingSkeleton from '../components/LoadingSkeleton.vue'
 import PriceText from '../components/PriceText.vue'
+import PushOptIn from '../components/PushOptIn.vue'
 import { formatOrderDateTime } from '../features/admin-orders/format'
 import { FULFILLMENT_LABELS } from '../features/admin-orders/orderStatus'
 import { orderStatusLabel } from '../features/checkout/checkout'
+import { loadOrderAccessToken } from '../features/orders/orderAccessToken'
 import { useOrderHistoryStore } from '../stores/orderHistory'
 
 const store = useOrderHistoryStore()
+const historyToken = loadOrderAccessToken() ?? ''
 
 function refresh(): void {
   void store.load()
@@ -45,6 +48,13 @@ onMounted(() => {
         Atualizar
       </BaseButton>
     </div>
+
+    <PushOptIn
+      v-if="historyToken"
+      mode="public"
+      :access-token="historyToken"
+      label="Ativar notificações dos meus pedidos"
+    />
 
     <LoadingSkeleton v-if="store.state === 'loading'" label="Carregando pedidos" :count="3" />
 

@@ -4,6 +4,7 @@ import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 
 import AdminNavIcon from './AdminNavIcon.vue'
 import BrandLogo from '../BrandLogo.vue'
+import PushOptIn from '../PushOptIn.vue'
 import StatusToast from '../StatusToast.vue'
 import { adminRoleLabel, visibleAdminNav } from '../../features/admin/auth'
 import { useAdminAuthStore } from '../../stores/adminAuth'
@@ -234,6 +235,7 @@ async function logout(): Promise<void> {
         <div class="admin-shell__drawer-identity">
           <span class="admin-shell__drawer-user">{{ auth.userName || 'Operação' }}</span>
           <span class="admin-shell__drawer-role">{{ roleLabel }}</span>
+          <PushOptIn mode="admin" label="Ativar notificações" />
           <button
             type="button"
             class="admin-shell__logout"

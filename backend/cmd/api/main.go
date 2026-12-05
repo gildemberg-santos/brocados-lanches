@@ -16,6 +16,7 @@ import (
 	"github.com/brocados-lanches/api/internal/config"
 	"github.com/brocados-lanches/api/internal/httpapi"
 	"github.com/brocados-lanches/api/internal/platform/printer"
+	pushplatform "github.com/brocados-lanches/api/internal/platform/push"
 	"github.com/brocados-lanches/api/internal/platform/ratelimit"
 	"github.com/brocados-lanches/api/internal/platform/webhook"
 	"github.com/brocados-lanches/api/internal/realtime"
@@ -98,6 +99,9 @@ func run() error {
 		return err
 	}
 	if err := repository.EnsureUploadIndexes(startupContext, database); err != nil {
+		return err
+	}
+	if err := repository.EnsurePushSubscriptionIndexes(startupContext, database); err != nil {
 		return err
 	}
 	logger.Info("database indexes ensured", "database", cfg.MongoDB)
@@ -200,6 +204,22 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	pushRepo, err := repository.NewPushSubscriptionRepository(database)
+	if err != nil {
+		return err
+	}
+	pushService, err := service.NewPushSubscriptionService(pushRepo, cfg.PushVAPIDPublicKey, logger)
+	if err != nil {
+		return err
+	}
+	var pushNotifier httpapi.OrderNotifier
+	if notifier := pushplatform.NewNotifier(pushService, pushplatform.Config{
+		PublicKey:  cfg.PushVAPIDPublicKey,
+		PrivateKey: cfg.PushVAPIDPrivateKey,
+		Subject:    cfg.PushVAPIDSubject,
+	}, logger); notifier != nil {
+		pushNotifier = notifier
+	}
 	if cfg.HasAdminBootstrap() {
 		created, err := adminAuthService.BootstrapOwner(
 			startupContext,
@@ -225,23 +245,26 @@ func run() error {
 	server := &http.Server{
 		Addr: cfg.Addr(),
 		Handler: httpapi.NewRouter(httpapi.Dependencies{
-			Pinger:           mongoClient,
-			Catalog:          catalogService,
-			Store:            storeService,
-			Orders:           orderService,
-			CustomerProfiles: customerService,
-			AdminAuth:        adminAuthService,
-			AdminCatalog:     adminCatalogService,
-			AdminStore:       adminStoreService,
-			AdminOrders:      adminOrderService,
-			AdminUsers:       adminUsersService,
-			Webhooks:         adminWebhookService,
-			Pix:              adminPixService,
-			Print:            adminPrintService,
-			Uploads:          uploadService,
-			Notifier:         webhookNotifier,
-			Printer:          printNotifier,
-			Events:           eventsHub,
+			Pinger:            mongoClient,
+			Catalog:           catalogService,
+			Store:             storeService,
+			Orders:            orderService,
+			CustomerProfiles:  customerService,
+			AdminAuth:         adminAuthService,
+			AdminCatalog:      adminCatalogService,
+			AdminStore:        adminStoreService,
+			AdminOrders:       adminOrderService,
+			AdminUsers:        adminUsersService,
+			Webhooks:          adminWebhookService,
+			Pix:               adminPixService,
+			Print:             adminPrintService,
+			Uploads:           uploadService,
+			Notifier:          webhookNotifier,
+			Printer:           printNotifier,
+			Push:              pushNotifier,
+			PushSubscriptions: pushService,
+			PushPublicKey:     cfg.PushVAPIDPublicKey,
+			Events:            eventsHub,
 			AdminCookie: httpapi.AdminCookieConfig{
 				Name:   cfg.AdminCookieNameEffective(),
 				Secure: cfg.AdminCookieSecure,

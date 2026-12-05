@@ -17,6 +17,8 @@ export function buildCsp(nonce: string): string {
     `img-src 'self' data: ${ANALYTICS_ORIGIN}`,
     "font-src 'self'",
     `connect-src 'self' https://*.sentry.io ${GTM_ORIGIN} ${ANALYTICS_ORIGIN}`,
+    "worker-src 'self'",
+    "manifest-src 'self'",
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",

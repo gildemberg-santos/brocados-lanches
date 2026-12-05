@@ -8,10 +8,12 @@ import LoadingSkeleton from '../components/LoadingSkeleton.vue'
 import OrderStatusTimeline from '../components/OrderStatusTimeline.vue'
 import PixPaymentPanel from '../components/PixPaymentPanel.vue'
 import PriceText from '../components/PriceText.vue'
+import PushOptIn from '../components/PushOptIn.vue'
 import StatusToast from '../components/StatusToast.vue'
 import { formatOrderDateTime } from '../features/admin-orders/format'
 import { checkoutApiMessage, orderStatusLabel } from '../features/checkout/checkout'
 import { readHandoffUrl } from '../features/checkout/handoff'
+import { loadOrderAccessToken } from '../features/orders/orderAccessToken'
 import { useOrderStatusNotifications } from '../features/orders/statusNotifications'
 import { buildPixBrCode } from '../features/pix/brcode'
 import { fetchTrackedOrder } from '../services/orders'
@@ -26,6 +28,7 @@ import type { TrackedOrder } from '../types/order'
 const route = useRoute()
 const store = useStoreStatusStore()
 const publicId = computed(() => String(route.params.publicId ?? ''))
+const historyToken = computed(() => loadOrderAccessToken() ?? '')
 const order = ref<TrackedOrder | null>(null)
 const loading = ref(true)
 const error = ref('')
@@ -277,6 +280,20 @@ onUnmounted(() => {
         :created-at="order.createdAt"
         :updated-at="order.updatedAt"
       />
+
+      <section
+        v-if="historyToken"
+        class="order-notifications"
+        aria-labelledby="order-notifications-title"
+      >
+        <h2 id="order-notifications-title">Notificações</h2>
+        <p>Receba avisos de mudança de status mesmo quando o site estiver fechado.</p>
+        <PushOptIn
+          mode="public"
+          :access-token="historyToken"
+          label="Ativar notificações deste pedido"
+        />
+      </section>
 
       <section v-if="hasStoreContact" class="order-contact" aria-labelledby="order-contact-title">
         <h2 id="order-contact-title">Fale com a loja</h2>
