@@ -47,7 +47,7 @@ describe('ProductCard', () => {
 
     const link = wrapper.get('a')
     expect(link.attributes('href')).toBe('/produto/brocado-cheddar')
-    expect(link.attributes('aria-label')).toBe('Ver detalhes de Brocado Cheddar')
+    expect(link.attributes('aria-label')).toBeUndefined()
     expect(wrapper.text()).toContain('Brocado Cheddar')
     expect(wrapper.text()).toContain('Blend artesanal com cheddar.')
     expect(wrapper.text()).toContain('23,00')
@@ -59,9 +59,7 @@ describe('ProductCard', () => {
 
     expect(wrapper.text()).toContain('Esgotado')
     expect(wrapper.text()).toContain('Indisponível')
-    expect(wrapper.get('a').attributes('aria-label')).toBe(
-      'Ver detalhes de Brocado Cheddar (esgotado)',
-    )
+    expect(wrapper.get('a').attributes('href')).toBe('/produto/brocado-cheddar')
   })
 
   it('uses the product name as image alt when no alt was provided', async () => {
@@ -78,9 +76,6 @@ describe('ProductCard', () => {
     await wrapper.vm.$nextTick()
 
     expect(wrapper.get('.product-quantity-control__value').text()).toBe('2')
-    expect(wrapper.get('a').attributes('aria-label')).toBe(
-      'Ver detalhes de Brocado Cheddar (2 itens no carrinho)',
-    )
     expect(wrapper.classes()).toContain('product-card--in-cart')
   })
 

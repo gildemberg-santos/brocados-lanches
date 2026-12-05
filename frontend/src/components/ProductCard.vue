@@ -29,15 +29,6 @@ const canQuickAdd = computed(
     props.product.optionGroups.every((group) => group.minSelections === 0),
 )
 
-const accessibleLabel = computed(() => {
-  const soldOut = props.product.available ? '' : ' (esgotado)'
-  const inCart =
-    quantityInCart.value > 0
-      ? ` (${quantityInCart.value} ${quantityInCart.value === 1 ? 'item' : 'itens'} no carrinho)`
-      : ''
-  return `Ver detalhes de ${props.product.name}${soldOut}${inCart}`
-})
-
 function increase(): void {
   if (!props.product.available) return
   if (canQuickAdd.value) {
@@ -66,7 +57,6 @@ function decrease(): void {
     <RouterLink
       class="product-card__link"
       :to="{ name: 'product', params: { slug: product.slug } }"
-      :aria-label="accessibleLabel"
     >
       <div class="product-card__media">
         <ProductImage

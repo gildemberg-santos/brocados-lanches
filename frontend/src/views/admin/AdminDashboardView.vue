@@ -286,32 +286,32 @@ onMounted(() => {
           <dd :class="storeStatusLabel === 'Aberta' ? 'is-open' : undefined">
             {{ storeStatusLabel }}
           </dd>
-          <span class="kpi-card__meta">Interruptor manual: {{ manualSwitchLabel }}</span>
+          <dd class="kpi-card__meta">Interruptor manual: {{ manualSwitchLabel }}</dd>
         </div>
         <div class="kpi-card" data-testid="metric-queued-orders">
           <dt>Pedidos em andamento</dt>
           <dd>{{ queuedOrdersLabel }}</dd>
-          <span class="kpi-card__meta">Aguardando operação</span>
+          <dd class="kpi-card__meta">Aguardando operação</dd>
         </div>
         <div class="kpi-card">
           <dt>Total de pedidos</dt>
           <dd data-testid="metric-total-orders">{{ totalOrdersLabel }}</dd>
-          <span class="kpi-card__meta">Todos os status conhecidos</span>
+          <dd class="kpi-card__meta">Todos os status conhecidos</dd>
         </div>
         <div class="kpi-card" data-testid="metric-active-products">
           <dt>Produtos disponíveis / total</dt>
           <dd>{{ productsLabel }}</dd>
-          <span class="kpi-card__meta">Catálogo ativo</span>
+          <dd class="kpi-card__meta">Catálogo ativo</dd>
         </div>
         <div class="kpi-card" data-testid="metric-active-zones">
           <dt>Zonas ativas</dt>
           <dd>{{ activeZonesLabel }}</dd>
-          <span class="kpi-card__meta">Áreas de entrega</span>
+          <dd class="kpi-card__meta">Áreas de entrega</dd>
         </div>
         <div class="kpi-card" data-testid="metric-delivery-time">
           <dt>Prazo de entrega</dt>
           <dd>{{ deliveryTimeLabel }}</dd>
-          <span class="kpi-card__meta">Informado pela loja</span>
+          <dd class="kpi-card__meta">Informado pela loja</dd>
         </div>
       </dl>
     </section>

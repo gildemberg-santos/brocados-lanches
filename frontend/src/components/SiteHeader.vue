@@ -38,7 +38,7 @@ onUnmounted(() => {
       Conexão perdida. Verifique sua conexão e tente novamente em instantes.
     </p>
     <div class="site-header__inner">
-      <RouterLink class="site-header__brand" to="/" aria-label="Brocados Lanches, início">
+      <RouterLink class="site-header__brand" to="/">
         <BrandLogo :size="30" />
         <span class="site-header__brand-name">BROCADOS</span>
         <span class="site-header__brand-accent">LANCHES</span>

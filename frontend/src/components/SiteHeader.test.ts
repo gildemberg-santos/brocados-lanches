@@ -55,7 +55,7 @@ describe('SiteHeader', () => {
   it('links the brand to the home page', async () => {
     const wrapper = await mountHeader()
 
-    expect(wrapper.get('a[aria-label="Brocados Lanches, início"]').attributes('href')).toBe('/')
+    expect(wrapper.get('.site-header__brand').attributes('href')).toBe('/')
     expect(wrapper.text()).toContain('BROCADOS')
   })
 
