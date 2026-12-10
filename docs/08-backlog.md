@@ -1,10 +1,10 @@
 # Backlog — Brocados Lanches V1
 
-**Versão:** 1.2  
-**Atualizado em:** 26/11/2026  
-**Status:** Épico 1 em andamento (CI, seed e harness E2E entregues; preview por PR pendente); Épico 2 com US-020, US-021, US-023, US-024 e US-025 concluídas; Épico 3 com US-030 a US-034 concluídas; Épico 4 com US-040 a US-043 concluídas; Épico 6 com US-060 a US-067 concluídas (API e painel); Épico 7 com US-070 a US-074 concluídas (API e painel); Épico 8 parcial (rotas institucionais/legais com texto provisório, SEO básico, mídia otimizada e ajustes de acessibilidade entregues; textos aprovados, axe, sitemap e canonical entregues; textos aprovados e axe pendentes); Épico 12 com US-123, US-120, US-121 e US-122 concluídas a partir da auditoria de conformidade visual; Épico 14 com US-140 a US-143 concluídas em 28/11/2026; Épico 15 com US-144 implementada em 28/11/2026.
+**Versão:** 1.3  
+**Atualizado em:** 10/12/2026  
+**Status:** Épico 1 em andamento (CI, seed e harness E2E entregues; preview por PR pendente); Épico 2 com US-020, US-021, US-023, US-024 e US-025 concluídas; Épico 3 com US-030 a US-034 concluídas; Épico 4 com US-040 a US-043 concluídas; Épico 6 com US-060 a US-067 concluídas (API e painel); Épico 7 com US-070 a US-074 concluídas (API e painel); Épico 8 parcial (rotas institucionais/legais com texto provisório, SEO básico, mídia otimizada e ajustes de acessibilidade entregues; textos aprovados, axe, sitemap e canonical entregues; textos aprovados e axe pendentes); Épico 12 com US-123, US-120, US-121 e US-122 concluídas a partir da auditoria de conformidade visual; Épico 14 com US-140 a US-143 concluídas em 28/11/2026; Épico 15 com US-144 implementada em 28/11/2026; Épico 16 (instalação do PWA) planejado em 10/12/2026 com US-150 a US-158, sem história iniciada.
 
-**Relacionados:** `03-prd.md`, `04-arquitetura.md`, `05-modelo-de-dados.md`, `06-contrato-api.md`, `07-design-system-e-experiencia.md`, `09-qualidade-e-testes.md`, `11-roadmap.md`, `13-decisoes-e-pendencias.md`, `14-auditoria-design-system.md`.
+**Relacionados:** `03-prd.md`, `04-arquitetura.md`, `05-modelo-de-dados.md`, `06-contrato-api.md`, `07-design-system-e-experiencia.md`, `09-qualidade-e-testes.md`, `11-roadmap.md`, `13-decisoes-e-pendencias.md`, `14-auditoria-design-system.md`, `15-planejamento-instalacao-pwa.md`.
 
 ---
 
@@ -109,6 +109,9 @@ E6 (admin auth/catálogo) pode começar em paralelo a E2/E3, mas E7 depende de E
 | E11 — Pós-lançamento | Medição, correções e evolução | P2 | M | E10 |
 | E12 — Conformidade com o design system | Corrigir os desvios da auditoria de 25/11/2026 | P1/P2 | M | E4, E6, E8 |
 | E13 — Histórico do cliente | Consultar pedidos anteriores por token no navegador | P1 | M | E4, E8 |
+| E14 — Modal e ajustes de UI | Cadastro em modal, checkboxes e experiência mobile | P1/P2 | M | E6, E7 |
+| E15 — Navegação por categorias | Seções, barra sticky e scroll spy no cardápio | P1 | M | E2 |
+| E16 — Instalação do PWA | Instalação confiável e descobrível em Android, iOS e desktop | P0/P1 | M | E1, E4, D-064 |
 
 ---
 
@@ -573,7 +576,48 @@ E6 (admin auth/catálogo) pode começar em paralelo a E2/E3, mas E7 depende de E
 
 ---
 
-## 20. Rastreabilidade requisito → história
+## 20. Épico 16 — Instalação do PWA
+
+**Origem:** D-064 entregou manifest, ícones, service worker e Web Push, mas a instalação no dispositivo ainda depende de o usuário achar o menu do navegador. Planejamento completo em `15-planejamento-instalacao-pwa.md`.  
+**Objetivo:** garantir que o PWA seja instalável nos navegadores-alvo e que a instalação seja descobrível dentro do produto, sem depender de app nativo.  
+**Fora do escopo:** publicação em lojas de aplicativos, app nativo, cache de `/api`, mudança de stack e novos dados de negócio.
+
+| ID | História | Prioridade | Tam. | Depende de | Aceite |
+|---|---|---|---|---|---|
+| US-150 | Service worker com `fetch` sem cachear API | P0 | M | D-064 | `sw.js` registra handler `fetch`; navegação é network-first com fallback; assets do mesmo escopo usam cache com fallback; `/api/*` é sempre rede e nunca é gravado; `push` e `notificationclick` continuam iguais; teste do handler e E2E provam que resposta de `/api` não vem do cache |
+| US-151 | Manifest completo para instalação | P0 | P | US-150 | Manifest ganha `id: "/"`, `orientation`, `categories` e `screenshots` (quando houver imagens reais); `name`, `short_name`, `start_url`, `scope`, `display` e ícones 192/512/maskable preservados; `make icons-check` passa; arquivo servido com `application/manifest+json` |
+| US-152 | Metadados e ícone do iOS | P1 | P | US-151 | `index.html` com `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style`, `apple-mobile-web-app-title` e `theme-color`; `icon-180.png` gerado do logo e usado em `apple-touch-icon`; `make icons`/`make icons-check` e unittest dos scripts cobrem o novo ícone |
+| US-153 | Composable de instalação | P1 | M | US-150 | `usePwaInstall` captura `beforeinstallprompt` e expõe `canInstall`, `isInstalled` (`display-mode: standalone` e `navigator.standalone`), `promptInstall()` e `dismiss()`; dispensa persistida em storage versionado; nenhum acesso a `localStorage` fora do utilitário; testes unitários de Android, iOS, instalado e dispensado |
+| US-154 | Convite de instalação acessível | P1 | M | US-153 | `InstallPrompt` com CTA “Instalar app” e “Agora não”, fallback iOS com passo a passo (Compartilhar → Adicionar à Tela de Início) e oculto quando instalado; `aria-live`, foco visível, alvo de 44 px, contraste AA e `prefers-reduced-motion`; apenas tokens do design system; testes Vitest e E2E com axe |
+| US-155 | Exibição do convite na jornada | P1 | P | US-154 | Convite na home (abaixo da `CartSummaryBar`) e em `/meus-pedidos`; ausente em checkout, produto, tracking e painel; dispensa não volta na mesma versão; testes das views |
+| US-156 | Verificação de instalabilidade | P1 | P | US-150, US-152, US-155 | Checklist do §3.4 de `15-planejamento-instalacao-pwa.md` preenchido com evidência em Chrome Android, Samsung Internet, Safari iOS, Chrome desktop e Edge; instalação e abertura em standalone confirmadas |
+| US-157 | App shell offline e atualização | P2 | M | US-150 | Precache do app shell com cache versionado e limpeza na ativação; navegação network-first com fallback para `index.html`; `/api` nunca cacheado; aviso “Nova versão disponível” via `controllerchange`; E2E offline da home e teste de que `/api` continua indo à rede |
+| US-158 | Cobertura E2E do PWA | P1 | P | US-150, US-154 | `e2e/pwa.spec.ts` valida manifest com MIME correto, SW registrado com escopo `/`, convite e dispensa, e `display-mode` standalone simulado; roda em `make test-e2e` sem depender de push configurado |
+
+**Tarefas técnicas:**
+
+- [ ] PWA-01: adicionar handler `fetch` em `frontend/public/sw.js` com network-first e bloqueio explícito de `/api`.
+- [ ] PWA-02: completar `frontend/public/manifest.webmanifest` com `id`, `orientation`, `categories` e `screenshots`.
+- [ ] PWA-03: adicionar metas `apple-mobile-web-app-*` e `theme-color` em `frontend/index.html`.
+- [ ] PWA-04: gerar `icon-180.png` e atualizar `scripts/generate_icons.py` e `scripts/check_pwa_icons.py`, com testes.
+- [ ] PWA-05: criar `frontend/src/composables/usePwaInstall.ts` com teste dos estados Android, iOS, instalado e dispensado.
+- [ ] PWA-06: criar storage versionado `frontend/src/features/pwa/installDismissal.ts` seguindo o padrão de `orderAccessToken.ts`.
+- [ ] PWA-07: criar `frontend/src/components/InstallPrompt.vue` com variantes Android, iOS e instalado, e testes.
+- [ ] PWA-08: exibir o convite em `HomeView.vue` e `MyOrdersView.vue`, com testes das views.
+- [ ] PWA-09: cobrir acessibilidade do convite (axe) e validar `make design-check`.
+- [ ] PWA-10: implementar precache do app shell, limpeza de cache antigo e aviso de nova versão (P2).
+- [ ] PWA-11: criar `frontend/e2e/pwa.spec.ts` e integrar ao harness E2E.
+- [ ] PWA-12: executar o checklist de instalabilidade em dispositivos e anexar evidência no PR.
+- [ ] PWA-13: registrar a decisão em `docs/13-decisoes-e-pendencias.md` e atualizar `06`, `07`, `AGENTS.md` e `README.md`.
+- [ ] PWA-14: rodar o gate completo (`make fmt`, `make lint`, `make test`, `make docs-check`, `make design-check`, `make config-check`, `make sentry-check`, `make analytics-check`, `make icons-check`).
+
+**Ordem sugerida:** US-150 → US-151 → US-152 → US-153 → US-154 → US-155 → US-156 → US-158 → US-157. A Fase C (US-157) só entra se abrir o app sem rede for requisito de produto.
+
+**Status em 10/12/2026:** épico planejado; nenhuma história iniciada. Lacunas, riscos e decisões pendentes estão em `15-planejamento-instalacao-pwa.md`.
+
+---
+
+## 21. Rastreabilidade requisito → história
 
 | Requisito | Histórias |
 |---|---|
@@ -599,10 +643,11 @@ E6 (admin auth/catálogo) pode começar em paralelo a E2/E3, mas E7 depende de E
 | Histórico do cliente por token (D-041) | US-130, US-131, US-132 |
 | Cadastro do painel em modal (D-054) | US-140 |
 | Experiência mobile do cliente (D-056) | US-142 |
+| Instalação do PWA (D-064) | US-150 a US-158 |
 
 ---
 
-## 20. Bloqueios atuais
+## 22. Bloqueios atuais
 
 | Bloqueio | Histórias afetadas | Ação |
 |---|---|---|
@@ -616,7 +661,7 @@ E6 (admin auth/catálogo) pode começar em paralelo a E2/E3, mas E7 depende de E
 
 ---
 
-## 21. Regras de gestão
+## 23. Regras de gestão
 
 - Uma história por PR; se crescer, divida.
 - Não iniciar P1 antes de fechar P0 do mesmo fluxo.

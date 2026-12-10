@@ -1,7 +1,7 @@
 # Documentação — Brocados Lanches
 
-**Versão:** 1.3  
-**Atualizado em:** 26/11/2026  
+**Versão:** 1.4  
+**Atualizado em:** 10/12/2026  
 **Status:** documentação da V1 concluída; fases 1 a 4 entregues no código, Épico 8 parcialmente entregue, épicos 9 e 10 e decisões de negócio em aberto; auditoria de conformidade visual registrada em `14-auditoria-design-system.md`, com correções no Épico 12 do backlog.  
 **Entrada recomendada:** este arquivo.
 
@@ -48,6 +48,7 @@ Dentro de `docs/`, a precedência é:
 | Referência externa | `12-referencia-ola-click.md` |
 | Decisões e pendências | `13-decisoes-e-pendencias.md` |
 | Auditoria de conformidade visual | `14-auditoria-design-system.md` |
+| Instalação do PWA | `15-planejamento-instalacao-pwa.md` |
 
 `01-inventario-prototipo.md` e `02-plano-de-producao.md` são documentos históricos da descoberta e da Fase 1. O plano executável atual está em `11-roadmap.md` e `08-backlog.md`.
 
@@ -64,13 +65,14 @@ Dentro de `docs/`, a precedência é:
 | `05-modelo-de-dados.md` | Backend, dados | Coleções, campos, índices, invariantes e retenção | Concluído |
 | `06-contrato-api.md` | Backend, frontend, QA | Endpoints, envelopes, erros, idempotência, histórico por token e transições | Concluído |
 | `07-design-system-e-experiencia.md` | Design, frontend, produto | Tokens, componentes, telas, estados e acessibilidade | Concluído |
-| `08-backlog.md` | Produto, engenharia, QA | Épicos, histórias, tarefas, dependências e aceite | Vivo — Épico 13 entregue; épicos 8 a 10 em aberto |
+| `08-backlog.md` | Produto, engenharia, QA | Épicos, histórias, tarefas, dependências e aceite | Vivo — Épicos 13 a 15 entregues; Épico 16 (PWA) planejado; épicos 8 a 10 em aberto |
 | `09-qualidade-e-testes.md` | Engenharia, QA | Estratégia, matriz de testes, gates e cenários críticos | Vivo — cenários de erro, a11y e carga pendentes |
 | `10-operacao-e-lancamento.md` | Engenharia, operação | Ambientes, deploy, backup, monitoramento, LGPD e go-live | Concluído |
 | `11-roadmap.md` | Gestão, engenharia | Fases, marcos, caminho crítico e riscos | Concluído |
 | `12-referencia-ola-click.md` | Produto, design, conteúdo | Análise do site público e matriz de paridade | Concluído |
 | `13-decisoes-e-pendencias.md` | Todos | Registro de decisões e perguntas abertas | Vivo |
 | `14-auditoria-design-system.md` | Design, frontend, produto | Aderência das telas ao design system, desvios e tarefas de correção | Vivo — Épico 12 no backlog |
+| `15-planejamento-instalacao-pwa.md` | Produto, frontend, QA | Instalação do PWA por dispositivo, lacunas e fases de implementação | Planejamento |
 | `adr/` | Engenharia | Decisões arquiteturais com contexto e consequências | Vivo |
 
 ---
