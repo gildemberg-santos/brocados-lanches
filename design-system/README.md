@@ -35,7 +35,29 @@ O mesmo check roda no hook `.githooks/pre-commit`. Nenhum commit passa sem ele.
 
 ---
 
-## 3. Mudanças no design system
+## 3. Logo e ícones do PWA
+
+O desenho do hambúrguer usado em `BrandLogo.vue` é a marca da loja. A versão
+vetorial standalone fica em `frontend/public/icons/logo.svg` e também serve de
+favicon; os caminhos `d` dos dois arquivos precisam ser idênticos, e o
+`check_pwa_icons` falha se houver divergência.
+
+Os ícones do PWA (`icon-192.png`, `icon-512.png` e `icon-maskable-512.png`) são
+artefatos versionados. Não edite os PNGs à mão:
+
+```bash
+make icons        # regera a partir do SVG (exige ImageMagick)
+make icons-check  # valida tamanho, opacidade, cores e zona segura
+```
+
+O gerador usa `--brand-neon` da arte e `--bg-primary` no fundo, ambos lidos de
+`tokens.css`. A arte cobre 72% do lado nos ícones normais e 54% no maskable,
+para caber no círculo seguro de 80%; o fundo é opaco e o antialiasing precisa
+gerar dezenas de tons, nunca uma arte chapada de duas cores.
+
+---
+
+## 4. Mudanças no design system
 
 1. Obtenha aprovação de design antes de alterar tokens, componentes ou identidade.
 2. Atualize `tokens.css` e `tokens.json` na mesma alteração.

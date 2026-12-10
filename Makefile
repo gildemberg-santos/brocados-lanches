@@ -7,8 +7,8 @@ include .env
 export
 endif
 
-.PHONY: help setup vendor dev dev-api dev-web test test-api test-web test-docs test-design test-config test-sentry test-analytics test-e2e \
-	lint lint-api lint-web fmt fmt-api fmt-web fmt-check docs-check design-check config-check sentry-check analytics-check build build-api build-web \
+.PHONY: help setup vendor dev dev-api dev-web test test-api test-web test-docs test-design test-config test-sentry test-analytics test-icons test-e2e \
+	lint lint-api lint-web fmt fmt-api fmt-web fmt-check docs-check design-check config-check sentry-check analytics-check icons icons-check build build-api build-web \
 	seed seed-reset seed-check migrate-reference-check migrate-reference bench test-load up up-offline down logs ps
 
 help:
@@ -29,6 +29,8 @@ help:
 		'  make config-check  Valida os proxies de desenvolvimento e produção do WebSocket' \
 		'  make sentry-check  Valida a integração de erros (sem DSN, PII ou tracing)' \
 		'  make analytics-check  Valida o GTM, o nonce do CSP e a política de privacidade' \
+		'  make icons       Gera os ícones do PWA a partir do logo em SVG (exige ImageMagick)' \
+		'  make icons-check Valida ícones do PWA, manifest e logo em SVG' \
 		'  make seed        Aplica os dados fictícios no banco de desenvolvimento' \
 		'  make seed-reset  Esvazia as coleções semeadas e reaplica os dados fictícios' \
 		'  make seed-check  Valida o seed.json sem acessar o MongoDB' \
@@ -56,7 +58,7 @@ dev-api:
 dev-web:
 	cd frontend && pnpm dev
 
-test: test-docs test-design test-config test-sentry test-analytics seed-check test-api test-web
+test: test-docs test-design test-config test-sentry test-analytics test-icons icons-check seed-check test-api test-web
 
 test-api:
 	cd backend && go test -race ./...
@@ -82,6 +84,18 @@ test-sentry:
 
 test-analytics:
 	python3 -m unittest discover -s scripts -p 'test_check_analytics.py'
+
+test-icons:
+	python3 -m unittest discover -s scripts -p 'test_check_pwa_icons.py'
+	python3 -m unittest discover -s scripts -p 'test_generate_icons.py'
+
+# Os ícones são artefatos versionados: o gerador roda sob demanda (exige
+# ImageMagick) e o check no CI valida os PNGs sem depender dele.
+icons:
+	python3 scripts/generate_icons.py
+
+icons-check:
+	python3 scripts/check_pwa_icons.py
 
 # Benchmarks não entram em make test: são executados sob demanda e não têm
 # limite de latency fixado, para não tornar o CI instável.

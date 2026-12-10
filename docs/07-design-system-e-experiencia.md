@@ -558,6 +558,7 @@ Regras:
 - Fallback para imagem ausente.
 - Uploads do painel são servidos em `/api/v1/uploads/{id}`, sem extensão no caminho; `ProductImage` usa o `<img>` direto nesse caso.
 - Não usar o ícone genérico do protótipo como foto real.
+- O logo do hambúrguer tem versão vetorial em `frontend/public/icons/logo.svg`, usada como favicon e como fonte dos ícones do PWA; `make icons` regera os PNGs e `make icons-check` valida opacidade, antialiasing, cor de fundo e zona segura do maskable. Não edite os PNGs à mão.
 - Fotos e logo precisam de autorização do cliente.
 
 ---

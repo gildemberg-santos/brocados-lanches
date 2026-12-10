@@ -57,6 +57,12 @@ jobs:
       - name: Testar validador do GTM
         run: make test-analytics
 
+      - name: Validar ícones do PWA
+        run: make icons-check
+
+      - name: Testar validador dos ícones do PWA
+        run: make test-icons
+
   backend:
     name: Backend
     runs-on: ubuntu-latest

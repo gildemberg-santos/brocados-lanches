@@ -314,13 +314,17 @@ Nunca armazene a URI de produção em arquivos versionados. Use variável de amb
 make fmt          # gofmt + Prettier
 make fmt-check    # verifica formatação sem alterar arquivos
 make lint         # go vet/golangci-lint + ESLint + vue-tsc
-make test         # docs, design, proxies, Sentry, seed, Go e Vitest
+make test         # docs, design, proxies, Sentry, ícones do PWA, seed, Go e Vitest
 make docs-check   # links relativos da documentação
 make design-check # tokens, cores literais e CDNs no frontend
 make config-check # upgrade WebSocket no Vite e no nginx
 make sentry-check # DSN, PII, escopo de erros e CSP do Sentry
+make icons-check  # ícones do PWA, manifest e logo em SVG
+make icons        # regera os ícones do PWA a partir do logo (exige ImageMagick)
 make build        # binário Go em backend/bin/api e dist do frontend
 ```
+
+Os ícones do PWA em `frontend/public/icons/` são artefatos versionados gerados a partir de `frontend/public/icons/logo.svg` (o mesmo desenho do `BrandLogo`). `make icons` rasteriza o SVG com ImageMagick e `make icons-check` valida tamanho, opacidade, antialiasing, cor de fundo e a zona segura do ícone maskable; `make test` roda o segundo.
 
 O teste de integração do repositório e o seed usam um MongoDB real:
 
@@ -349,14 +353,14 @@ O workflow `.github/workflows/ci.yml` roda em pull request, push para `main` e e
 
 | Job | Verifica |
 |---|---|
-| Documentação, design e configuração | `docs-check`, `design-check`, `config-check`, `sentry-check` e testes dos validadores |
+| Documentação, design e configuração | `docs-check`, `design-check`, `config-check`, `sentry-check`, `analytics-check`, `icons-check` e testes dos validadores |
 | Backend | `gofmt`, `go vet`, `go test -race` com MongoDB 8, seed e build |
 | Frontend | Prettier, ESLint, `vue-tsc`, Vitest e build |
 | E2E | Chromium + Playwright com MongoDB 8 como serviço |
 
 O pipeline não usa secrets: as versões vêm de `backend/go.mod`, `frontend/package.json` e `frontend/pnpm-lock.yaml`. O relatório do Playwright fica como artefato quando o job E2E falha.
 
-O gate de commit executa `make lint`, `make test`, `make docs-check`, `make design-check`, `make config-check` e `make sentry-check`. Ative o hook uma vez por clone:
+O gate de commit executa `make lint`, `make test`, `make docs-check`, `make design-check`, `make config-check`, `make sentry-check` e `make icons-check`. Ative o hook uma vez por clone:
 
 ```bash
 git config core.hooksPath .githooks

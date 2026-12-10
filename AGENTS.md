@@ -201,7 +201,7 @@ O `Makefile` é o contrato de entrada. Se um alvo não existir, crie-o junto com
 | `make dev` | Sobe API e frontend em modo desenvolvimento |
 | `make dev-api` | Só a API, com hot reload via Air |
 | `make dev-web` | Só o frontend |
-| `make test` | Documentação, design system, proxies, Sentry, seed, backend e frontend |
+| `make test` | Documentação, design system, proxies, Sentry, ícones do PWA, seed, backend e frontend |
 | `make test-api` | `go test -race ./...` |
 | `make test-web` | Vitest |
 | `make test-e2e` | Playwright; exige MongoDB e sobe a API com `brocados_test` |
@@ -225,6 +225,9 @@ O `Makefile` é o contrato de entrada. Se um alvo não existir, crie-o junto com
 | `make test-sentry` | `unittest` do validador do Sentry; entra em `make test` |
 | `make analytics-check` | Valida o snippet do GTM, o nonce do CSP e a política de privacidade |
 | `make test-analytics` | `unittest` do validador do GTM; entra em `make test` |
+| `make icons` | Regera os ícones do PWA a partir de `frontend/public/icons/logo.svg`; exige ImageMagick |
+| `make icons-check` | Valida ícones do PWA, manifest e logo em SVG; entra em `make test` |
+| `make test-icons` | `unittest` dos scripts de geração e validação dos ícones; entra em `make test` |
 | `make build` | Binário Go em `backend/bin/api` e build do frontend |
 | `make up` | Sobe MongoDB, API e web via Compose e espera os health checks |
 | `make up-offline` | Compila o frontend no host e sobe via Compose sem baixar npm no Docker |
@@ -340,6 +343,7 @@ handler → service → repository → MongoDB
 - O frontend consome os tokens por alias/import do `design-system/` ou por cópia gerada. Nunca edite a cópia à mão. Os Dockerfiles que compilam o frontend (`Dockerfile` e `frontend/Dockerfile`) precisam copiar `tokens.css` e `tokens.json` para o contexto de build; `make design-check` valida essa etapa.
 - Fonte Bebas Neue e Inter self-hosted em produção, com `font-display: swap`. Sem Google Fonts em produção.
 - Reaproveite componentes (`BaseButton`, `ProductCard`, `QuantityStepper`, `PriceText`) antes de criar variante nova. Desde 28/11/2026, criar ou editar produto, categoria, adicional, local/taxa e usuário do painel usa `BaseModal` centralizado, com overlay, foco preso, ESC e retorno de foco, sem trocar de rota (D-054).
+- O logo da marca tem versão vetorial em `frontend/public/icons/logo.svg`, com os mesmos caminhos do `BrandLogo`, e é a única fonte dos ícones do PWA. `make icons` rasteriza os PNGs e `make icons-check` impede arte sem antialiasing, cor fora dos tokens ou corte pela zona segura do ícone maskable.
 - Desde 28/11/2026, o cliente tem fundação mobile própria: `viewport-fit=cover` e `safe-area` no header, barra de carrinho, toast e drawer; `100dvh`; campos de texto com 16 px abaixo de 768 px para evitar o zoom do iOS; e navegação inferior fixa (`MobileTabBar`) com Início, Cardápio, Pedidos e Carrinho. A home mantém a `CartSummaryBar` acima da barra; produto e checkout escondem a barra inferior via `meta.hideTabBar` para priorizar o CTA. No fim da página, o rodapé termina acima das barras fixas e um spacer em fluxo, com o fundo da página, reserva a altura da navegação ou da barra de carrinho; a superfície do rodapé não continua atrás delas. O desktop continua com os links no header (D-056).
 - Mobile-first, referência de 375 px; valide também em 1280 px.
 - Formate dinheiro com `Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })` apenas na exibição.
