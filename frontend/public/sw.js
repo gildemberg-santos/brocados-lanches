@@ -1,12 +1,68 @@
 /* Service worker da Brocados: recebe Web Push e abre o pedido/painel.
- * Não faz cache de API para não servir preço, disponibilidade ou status desatualizados. */
+ * Handler de fetch mínimo para instalabilidade/offline básico: nunca cacheia
+ * /api/ (preço, disponibilidade, status e PII vêm sempre do servidor). */
+
+const CACHE_NAME = 'brocados-pwa-v1'
+const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/logo.svg']
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(self.skipWaiting())
+  event.waitUntil(
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.addAll(APP_SHELL).catch(() => undefined))
+      .then(() => self.skipWaiting()),
+  )
 })
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim())
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
+      .then(() => self.clients.claim()),
+  )
+})
+
+function shouldBypassCache(request, url) {
+  if (request.method !== 'GET') return true
+  if (url.origin !== self.location.origin) return true
+  if (url.pathname === '/sw.js') return true
+  // Nunca cachear API/WebSocket upgrade paths: dados de pedido podem conter PII
+  // e preço/disponibilidade precisam ser atuais.
+  if (url.pathname === '/api' || url.pathname.startsWith('/api/')) return true
+  return false
+}
+
+async function networkFirst(request, fallbackUrl) {
+  const cache = await caches.open(CACHE_NAME)
+  try {
+    const response = await fetch(request)
+    if (response && response.ok) {
+      cache.put(request, response.clone()).catch(() => undefined)
+    }
+    return response
+  } catch {
+    const cached = await cache.match(request)
+    if (cached) return cached
+    if (fallbackUrl) {
+      const fallback = await cache.match(fallbackUrl)
+      if (fallback) return fallback
+    }
+    throw new Error('offline')
+  }
+}
+
+self.addEventListener('fetch', (event) => {
+  const request = event.request
+  const url = new URL(request.url)
+  if (shouldBypassCache(request, url)) return
+
+  if (request.mode === 'navigate') {
+    event.respondWith(networkFirst(request, '/index.html'))
+    return
+  }
+
+  event.respondWith(networkFirst(request))
 })
 
 function parsePushData(event) {

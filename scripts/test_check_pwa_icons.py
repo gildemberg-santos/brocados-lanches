@@ -87,13 +87,16 @@ class CheckPwaIconsTest(unittest.TestCase):
                     "type": "image/png",
                     **({"purpose": "maskable"} if spec.purpose == "maskable" else {}),
                 }
-                for spec in check_pwa_icons.ICONS
+                for spec in check_pwa_icons.MANIFEST_ICONS
             ]
         manifest = {
+            "id": "/",
             "name": "Brocados Lanches",
             "short_name": "Brocados",
             "start_url": "/",
+            "scope": "/",
             "display": "standalone",
+            "orientation": "portrait-primary",
             "background_color": "#0A0A0A",
             "theme_color": "#0A0A0A",
             "icons": icons,
@@ -103,8 +106,12 @@ class CheckPwaIconsTest(unittest.TestCase):
     def write_index(self) -> None:
         self.write(
             "frontend/index.html",
+            '<meta name="theme-color" content="#0A0A0A" />\n'
+            '<meta name="apple-mobile-web-app-capable" content="yes" />\n'
+            '<link rel="manifest" href="/manifest.webmanifest" />\n'
             '<link rel="icon" href="/icons/logo.svg" type="image/svg+xml" />\n'
-            '<link rel="icon" href="/icons/icon-192.png" type="image/png" />\n',
+            '<link rel="icon" href="/icons/icon-192.png" type="image/png" />\n'
+            '<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />\n',
         )
 
     def write_icons(self, radius_ratio: dict[str, float] | None = None) -> None:

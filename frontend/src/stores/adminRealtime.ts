@@ -30,17 +30,26 @@ export const useAdminRealtimeStore = defineStore('adminRealtime', () => {
   let refs = 0
 
   function notify(event: OrderEvent): void {
-    if (event.type !== 'order.updated' || !event.status) return
-    const key = `${event.orderId ?? event.publicId ?? ''}|${event.status}|${event.updatedAt ?? ''}`
+    const isCreated = event.type === 'order.created'
+    const isUpdated = event.type === 'order.updated'
+    if ((!isCreated && !isUpdated) || !event.status) return
+
+    const key = isCreated
+      ? `created|${event.orderId ?? event.publicId ?? ''}|${event.createdAt ?? ''}`
+      : `updated|${event.orderId ?? event.publicId ?? ''}|${event.status}|${event.updatedAt ?? ''}`
     if (seen.has(key)) return
     seen.add(key)
+
     const orderNumber = event.orderNumber ? ` #${event.orderNumber}` : ''
     const status = isOrderStatus(event.status) ? ORDER_STATUS_LABELS[event.status] : event.status
     const createdAt = event.createdAt ? formatOrderDateTime(event.createdAt) : ''
     const when = createdAt && createdAt !== '—' ? ` · realizado em ${createdAt}` : ''
+
     notification.value = {
       id: `${key}|${sequence++}`,
-      message: `Pedido${orderNumber}${when}: ${status}`,
+      message: isCreated
+        ? `Novo pedido${orderNumber}${when}`
+        : `Pedido${orderNumber}${when}: ${status}`,
     }
     playNotificationSound()
   }

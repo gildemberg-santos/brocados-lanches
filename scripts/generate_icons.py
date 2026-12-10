@@ -60,6 +60,7 @@ class IconSpec:
 
 
 ICONS = (
+    IconSpec("apple-touch-icon.png", 180, "any"),
     IconSpec("icon-192.png", 192, "any"),
     IconSpec("icon-512.png", 512, "any"),
     IconSpec("icon-maskable-512.png", 512, "maskable"),

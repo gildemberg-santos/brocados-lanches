@@ -250,6 +250,8 @@ def scan_frontend(root: Path) -> list[str]:
                 errors.append(f"{relative}: {label} não é permitido; use build local")
 
         for line_number, line in enumerate(text.splitlines(), 1):
+            if relative.as_posix() == 'frontend/index.html' and 'name="theme-color"' in line:
+                continue
             for match in HEX_RE.finditer(line):
                 errors.append(
                     f"{relative}:{line_number}: cor literal {match.group(0)}; "

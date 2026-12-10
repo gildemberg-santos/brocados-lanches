@@ -84,11 +84,13 @@ class IconSpec:
     purpose: str
 
 
-ICONS = (
+APPLE_TOUCH_ICON = IconSpec("apple-touch-icon.png", 180, "any")
+MANIFEST_ICONS = (
     IconSpec("icon-192.png", 192, "any"),
     IconSpec("icon-512.png", 512, "any"),
     IconSpec("icon-maskable-512.png", 512, "maskable"),
 )
+ICONS = (APPLE_TOUCH_ICON, *MANIFEST_ICONS)
 
 
 def read_tokens(root: Path = ROOT) -> dict[str, str]:
@@ -293,6 +295,15 @@ def validate_manifest(root: Path, background: str) -> list[str]:
                 f"--bg-primary ({background.strip()})"
             )
 
+    if str(manifest.get("id", "")).strip() != "/":
+        errors.append(f"{MANIFEST}: id ausente ou diferente de '/'")
+    if str(manifest.get("display", "")).strip() != "standalone":
+        errors.append(f"{MANIFEST}: display deveria ser standalone")
+    if str(manifest.get("start_url", "")).strip() != "/":
+        errors.append(f"{MANIFEST}: start_url deveria ser '/'")
+    if str(manifest.get("scope", "")).strip() != "/":
+        errors.append(f"{MANIFEST}: scope deveria ser '/'")
+
     declared = manifest.get("icons")
     if not isinstance(declared, list):
         return errors + [f"{MANIFEST}: lista `icons` ausente"]
@@ -302,7 +313,7 @@ def validate_manifest(root: Path, background: str) -> list[str]:
         for item in declared
         if isinstance(item, dict)
     }
-    for icon in ICONS:
+    for icon in MANIFEST_ICONS:
         source = f"/icons/{icon.filename}"
         item = by_source.get(source)
         if item is None:
@@ -435,7 +446,7 @@ def validate_logo(root: Path, brand_color: str) -> list[str]:
 
 
 def validate_index(root: Path) -> list[str]:
-    """Exige o favicon vetorial, que acompanha as cores do sistema."""
+    """Exige o favicon vetorial e metadados mínimos do PWA."""
     errors: list[str] = []
     path = root / INDEX_HTML
     if not path.is_file():
@@ -446,6 +457,20 @@ def validate_index(root: Path) -> list[str]:
         html,
     ):
         errors.append(f"{INDEX_HTML}: favicon SVG /icons/logo.svg ausente")
+    if not re.search(r'<link[^>]+rel="manifest"[^>]+href="/manifest\.webmanifest"', html):
+        errors.append(f"{INDEX_HTML}: link do manifest ausente")
+    if not re.search(r'<meta[^>]+name="theme-color"[^>]+content="#0A0A0A"', html):
+        errors.append(f"{INDEX_HTML}: meta theme-color ausente ou divergente")
+    if not re.search(
+        r'<meta[^>]+name="apple-mobile-web-app-capable"[^>]+content="yes"',
+        html,
+    ):
+        errors.append(f"{INDEX_HTML}: meta apple-mobile-web-app-capable ausente")
+    if not re.search(
+        r'<link[^>]+rel="apple-touch-icon"[^>]+href="/icons/apple-touch-icon\.png"',
+        html,
+    ):
+        errors.append(f"{INDEX_HTML}: apple-touch-icon.png ausente")
     return errors
 
 

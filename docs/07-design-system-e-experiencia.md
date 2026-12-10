@@ -438,7 +438,7 @@ Implementado em `frontend/src/views/admin/AdminStoreView.vue` (US-065/US-025). O
 - Ação “Imprimir pedido” no detalhe, para reenviar uma segunda via à impressora da loja; sucesso e falha aparecem no mesmo feedback das ações de status, com mensagens específicas para integração desativada, timeout e falha da impressora (D-061).
 - Cancelamento com motivo.
 - Aviso discreto de conexão em tempo real; criações e transições feitas por outro operador recarregam a fila e o detalhe sem recarga da página (D-040).
-- O `AdminShell` mantém uma única conexão WebSocket administrativa e exibe `StatusToast` em todas as telas do painel. Mudança real de status em qualquer pedido gera aviso visual e som curto, inclusive na transição feita pelo operador; o evento do servidor não duplica o aviso. Eventos de conexão, exclusão e carga inicial não avisam (D-052, D-060).
+- O `AdminShell` mantém uma única conexão WebSocket administrativa e exibe `StatusToast` em todas as telas do painel. Novo pedido e mudança real de status geram aviso visual e som curto; a transição feita pelo operador também avisa e o eco do servidor não duplica o aviso. Eventos de conexão, exclusão e carga inicial não avisam (D-052, D-060).
 
 Implementado em `frontend/src/views/admin/AdminOrdersView.vue` e `frontend/src/views/admin/AdminOrderDetailView.vue` (US-070 a US-072, US-074, US-078). As datas dos filtros usam UTC; a exibição usa `America/Fortaleza`.
 

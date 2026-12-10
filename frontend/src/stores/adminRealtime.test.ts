@@ -82,13 +82,36 @@ describe('useAdminRealtimeStore', () => {
     expect(mockedPlayNotificationSound).toHaveBeenCalledTimes(1)
   })
 
+  it('notifica novo pedido criado e deduplica repetição', () => {
+    const store = useAdminRealtimeStore()
+    store.start()
+
+    const created: OrderEvent = {
+      type: 'order.created',
+      orderId: 'order-2',
+      publicId: 'pub-2',
+      orderNumber: 1043,
+      status: 'pending',
+      createdAt: '2026-12-04T21:30:00Z',
+      updatedAt: '2026-12-04T21:30:00Z',
+    }
+    emit(created)
+    emit(created)
+
+    const message = store.notification?.message ?? ''
+    expect(message).toContain('Novo pedido #')
+    expect(message).toContain('1043')
+    expect(message).toContain('realizado em 04/12/2026 às 18:30')
+    expect(mockedPlayNotificationSound).toHaveBeenCalledTimes(1)
+  })
+
   it('expõe lastEvent para views reagirem a criação e exclusão', () => {
     const store = useAdminRealtimeStore()
     const events: OrderEvent[] = []
     store.start()
     store.onEvent((event) => events.push(event))
 
-    emit({ type: 'order.created', orderId: 'order-2' })
+    emit({ type: 'order.created', orderId: 'order-2', status: 'pending' })
     emit({ type: 'order.deleted', orderId: 'order-3' })
 
     expect(events.map((event) => event.type)).toEqual(['order.created', 'order.deleted'])
