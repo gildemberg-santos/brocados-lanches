@@ -252,7 +252,11 @@ export async function deleteEmpty(path: string): Promise<void> {
 }
 
 /** DELETE com corpo JSON, para endpoints que respondem 204. */
-export async function deleteJson(path: string, value: unknown, options: RequestOptions = {}): Promise<void> {
+export async function deleteJson(
+  path: string,
+  value: unknown,
+  options: RequestOptions = {},
+): Promise<void> {
   return performRequest('DELETE', path, async (signal) => {
     const response = await fetch(`${API_BASE_URL}${path}`, {
       method: 'DELETE',
