@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import BaseButton from '../../components/BaseButton.vue'
@@ -16,6 +16,7 @@ import { fetchAdminProducts } from '../../services/adminCatalog'
 import { fetchAdminOrders } from '../../services/adminOrders'
 import { useAdminAuthStore } from '../../stores/adminAuth'
 import { useAdminOrdersStore } from '../../stores/adminOrders'
+import { useAdminRealtimeStore } from '../../stores/adminRealtime'
 import { useAdminStoreSettingsStore } from '../../stores/adminStoreSettings'
 import { useDeliveryZonesStore } from '../../stores/deliveryZones'
 import { useStoreStatusStore } from '../../stores/storeStatus'
@@ -42,6 +43,7 @@ const auth = useAdminAuthStore()
 const statusStore = useStoreStatusStore()
 const settingsStore = useAdminStoreSettingsStore()
 const ordersStore = useAdminOrdersStore()
+const realtime = useAdminRealtimeStore()
 const zonesStore = useDeliveryZonesStore()
 const statusCounts = ref<Partial<Record<OrderStatus, number>>>({})
 const productCounts = ref<{ available: number; total: number } | null>(null)
@@ -50,6 +52,7 @@ const fulfillmentCounts = ref<{ delivery: number | null; pickup: number | null }
   pickup: null,
 })
 const pendingKillSwitch = ref(false)
+let stopEvents: (() => void) | null = null
 
 const shortcuts = computed(() =>
   primaryAdminNav(auth.role).filter((item) => item.name !== 'admin-dashboard'),
@@ -240,6 +243,16 @@ async function toggleKillSwitch(): Promise<void> {
   }
 }
 
+async function refreshOrderMetrics(): Promise<void> {
+  const tasks: Promise<unknown>[] = [loadStatusCounts(), loadFulfillmentCounts()]
+  if (ordersStore.state === 'success') {
+    tasks.push(ordersStore.refreshFromEvent())
+  } else if (ordersStore.state !== 'loading') {
+    tasks.push(ordersStore.load())
+  }
+  await Promise.allSettled(tasks)
+}
+
 onMounted(() => {
   void Promise.allSettled([
     statusStore.load(),
@@ -250,6 +263,20 @@ onMounted(() => {
     loadFulfillmentCounts(),
     loadProductCounts(),
   ])
+  stopEvents = realtime.onEvent((event) => {
+    if (
+      event.type === 'order.created' ||
+      event.type === 'order.updated' ||
+      event.type === 'order.deleted'
+    ) {
+      void refreshOrderMetrics()
+    }
+  })
+})
+
+onUnmounted(() => {
+  stopEvents?.()
+  stopEvents = null
 })
 </script>
 

@@ -4,7 +4,9 @@ import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 
 import AdminNavIcon from './AdminNavIcon.vue'
 import BrandLogo from '../BrandLogo.vue'
+import NotificationPermissionPrompt from '../NotificationPermissionPrompt.vue'
 import PushOptIn from '../PushOptIn.vue'
+import PwaInstallPrompt from '../PwaInstallPrompt.vue'
 import StatusToast from '../StatusToast.vue'
 import { adminRoleLabel, visibleAdminNav } from '../../features/admin/auth'
 import { useAdminAuthStore } from '../../stores/adminAuth'
@@ -267,6 +269,10 @@ async function logout(): Promise<void> {
       :message="realtime.notification.message"
       @close="realtime.dismiss()"
     />
+    <div class="admin-shell__floating-prompts" aria-label="Avisos do aplicativo">
+      <PwaInstallPrompt />
+      <NotificationPermissionPrompt />
+    </div>
   </div>
 </template>
 
@@ -493,6 +499,18 @@ async function logout(): Promise<void> {
 
 .admin-shell__drawer-identity .admin-shell__logout {
   width: 44px;
+}
+
+.admin-shell__floating-prompts {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 45;
+  display: grid;
+  gap: 10px;
+  max-width: 720px;
+  margin: 0 auto;
 }
 
 @media (min-width: 768px) {

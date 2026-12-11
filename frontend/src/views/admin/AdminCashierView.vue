@@ -1,16 +1,14 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 
 import AdminOrderFilters from '../../components/admin/AdminOrderFilters.vue'
 import ErrorState from '../../components/ErrorState.vue'
 import LoadingSkeleton from '../../components/LoadingSkeleton.vue'
 import PriceText from '../../components/PriceText.vue'
 import { adminAuthErrorMessage } from '../../features/admin/auth'
-import {
-  ORDER_STATUSES,
-  ORDER_STATUS_LABELS,
-} from '../../features/admin-orders/orderStatus'
+import { ORDER_STATUSES, ORDER_STATUS_LABELS } from '../../features/admin-orders/orderStatus'
 import { fetchAdminOrderSummary } from '../../services/adminOrders'
+import { useAdminRealtimeStore } from '../../stores/adminRealtime'
 import type { AdminOrderListQuery, AdminOrderSummary } from '../../types/order'
 
 const DEFAULT_FILTERS: AdminOrderListQuery = {
@@ -21,10 +19,12 @@ const DEFAULT_FILTERS: AdminOrderListQuery = {
   to: undefined,
 }
 
+const realtime = useAdminRealtimeStore()
 const state = ref<'idle' | 'loading' | 'success' | 'error'>('idle')
 const summary = ref<AdminOrderSummary | null>(null)
 const filters = ref<AdminOrderListQuery>({ ...DEFAULT_FILTERS })
 const error = ref('')
+let stopEvents: (() => void) | null = null
 
 const paymentLabels: Record<string, string> = {
   cash: 'Dinheiro',
@@ -51,22 +51,35 @@ const statusRows = computed(() => {
 
 const paymentRows = computed(() => summary.value?.byPaymentMethod ?? [])
 
+function currentQuery(): Partial<AdminOrderListQuery> {
+  return {
+    status: filters.value.status || undefined,
+    fulfillment: filters.value.fulfillment || undefined,
+    q: filters.value.q || undefined,
+    from: filters.value.from,
+    to: filters.value.to,
+  }
+}
+
 async function load(): Promise<void> {
   state.value = 'loading'
   error.value = ''
   try {
-    const query = {
-      status: filters.value.status || undefined,
-      fulfillment: filters.value.fulfillment || undefined,
-      q: filters.value.q || undefined,
-      from: filters.value.from,
-      to: filters.value.to,
-    }
-    summary.value = await fetchAdminOrderSummary(query)
+    summary.value = await fetchAdminOrderSummary(currentQuery())
     state.value = 'success'
   } catch (cause) {
     state.value = 'error'
     error.value = adminAuthErrorMessage(cause)
+  }
+}
+
+/** Recarrega a totalização após eventos sem esconder os valores já exibidos. */
+async function refreshFromEvent(): Promise<void> {
+  if (state.value !== 'success') return
+  try {
+    summary.value = await fetchAdminOrderSummary(currentQuery())
+  } catch {
+    // Mantém o último resumo conhecido; reconexão ou filtro manual tenta de novo.
   }
 }
 
@@ -84,6 +97,20 @@ function applyFilters(next: Partial<AdminOrderListQuery>): void {
 
 onMounted(() => {
   void load()
+  stopEvents = realtime.onEvent((event) => {
+    if (
+      event.type === 'order.created' ||
+      event.type === 'order.updated' ||
+      event.type === 'order.deleted'
+    ) {
+      void refreshFromEvent()
+    }
+  })
+})
+
+onUnmounted(() => {
+  stopEvents?.()
+  stopEvents = null
 })
 </script>
 

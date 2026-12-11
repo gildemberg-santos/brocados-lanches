@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 
 import { fetchAdminOrderSummary } from '../../services/adminOrders'
+import { useAdminRealtimeStore } from '../../stores/adminRealtime'
 import AdminCashierView from './AdminCashierView.vue'
 
 vi.mock('../../services/adminOrders', () => ({
@@ -70,6 +71,46 @@ describe('AdminCashierView', () => {
     await flushPromises()
 
     expect(mockedSummary).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'delivered' }))
+  })
+
+  it('atualiza o resumo quando chega evento de pedido', async () => {
+    mockedSummary
+      .mockResolvedValueOnce({
+        orderCount: 1,
+        subtotalCents: 2000,
+        deliveryFeeCents: 500,
+        cardFeeCents: 0,
+        totalCents: 2500,
+        byStatus: [{ status: 'pending', count: 1, totalCents: 2500 }],
+        byPaymentMethod: [{ method: 'cash', count: 1, totalCents: 2500 }],
+      })
+      .mockResolvedValueOnce({
+        orderCount: 2,
+        subtotalCents: 4500,
+        deliveryFeeCents: 1000,
+        cardFeeCents: 0,
+        totalCents: 5500,
+        byStatus: [{ status: 'pending', count: 2, totalCents: 5500 }],
+        byPaymentMethod: [{ method: 'cash', count: 2, totalCents: 5500 }],
+      })
+
+    const wrapper = mount(AdminCashierView)
+    await flushPromises()
+    const realtime = useAdminRealtimeStore()
+
+    realtime.lastEvent = {
+      type: 'order.created',
+      orderId: 'order-2',
+      orderNumber: 1043,
+      status: 'pending',
+      createdAt: '2026-11-22T04:00:00Z',
+      updatedAt: '2026-11-22T04:00:00Z',
+    }
+    await flushPromises()
+
+    expect(mockedSummary).toHaveBeenCalledTimes(2)
+    expect(wrapper.text()).toContain('55,00')
+    expect(wrapper.text()).toContain('2')
   })
 
   it('mostra erro e permite tentar novamente', async () => {

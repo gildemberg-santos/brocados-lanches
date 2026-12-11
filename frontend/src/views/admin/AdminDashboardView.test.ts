@@ -10,6 +10,7 @@ import { fetchAdminStore, updateAdminStore } from '../../services/adminStore'
 import { fetchDeliveryZones } from '../../services/deliveryZones'
 import { fetchStoreStatus } from '../../services/store'
 import { useAdminAuthStore } from '../../stores/adminAuth'
+import { useAdminRealtimeStore } from '../../stores/adminRealtime'
 import type { AdminProduct, AdminStoreSettings } from '../../types/adminCatalog'
 import type { AdminOrderListItem } from '../../types/order'
 import type { PublicStoreStatus } from '../../types/store'
@@ -248,6 +249,55 @@ describe('AdminDashboardView', () => {
 
     expect(metric(wrapper, 'metric-store-status')).toBe('Fechada')
     expect(wrapper.text()).toContain('Controle rápido')
+  })
+
+  it('atualiza pedidos recentes e contadores quando chega novo pedido', async () => {
+    const wrapper = await mountDashboard()
+    const realtime = useAdminRealtimeStore()
+
+    const createdOrder: AdminOrderListItem = {
+      ...recentOrder,
+      id: 'order-2',
+      orderNumber: 1043,
+      status: 'pending',
+      totalCents: 2500,
+      createdAt: '2026-11-22T04:00:00Z',
+      updatedAt: '2026-11-22T04:00:00Z',
+    }
+    mockedFetchAdminOrders.mockImplementation(async (query = {}) => {
+      const status = query.status ?? ''
+      const fulfillment = query.fulfillment ?? ''
+      const fulfillmentTotals: Record<string, number> = { delivery: 9, pickup: 5 }
+      const nextTotals: Record<string, number> = { ...totals, pending: 3 }
+      const total = status
+        ? (nextTotals[status] ?? 0)
+        : fulfillment
+          ? (fulfillmentTotals[fulfillment] ?? 0)
+          : 14
+      return {
+        data: status || fulfillment ? [] : [createdOrder, recentOrder],
+        meta: {
+          page: query.page ?? 1,
+          pageSize: query.pageSize ?? 20,
+          total,
+          totalPages: total > 0 ? 1 : 0,
+        },
+      }
+    })
+
+    realtime.lastEvent = {
+      type: 'order.created',
+      orderId: createdOrder.id,
+      orderNumber: createdOrder.orderNumber,
+      status: 'pending',
+      createdAt: createdOrder.createdAt,
+      updatedAt: createdOrder.updatedAt,
+    }
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('1043')
+    expect(metric(wrapper, 'metric-queued-orders')).toBe('8')
+    expect(wrapper.get('[data-testid="metric-total-orders"]').text()).toBe('14')
   })
 
   it('usa travessão quando as fontes falham', async () => {

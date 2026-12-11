@@ -4,6 +4,8 @@ import { RouterView, useRoute } from 'vue-router'
 
 import CustomerOrderNotifications from './components/CustomerOrderNotifications.vue'
 import MobileTabBar from './components/MobileTabBar.vue'
+import NotificationPermissionPrompt from './components/NotificationPermissionPrompt.vue'
+import PwaInstallPrompt from './components/PwaInstallPrompt.vue'
 import SiteFooter from './components/SiteFooter.vue'
 import SiteHeader from './components/SiteHeader.vue'
 import StructuredData from './components/StructuredData.vue'
@@ -41,6 +43,10 @@ const footerBottomSpace = computed<'none' | 'tab' | 'cart'>(() => {
   />
   <MobileTabBar v-if="showTabBar" />
   <CustomerOrderNotifications v-if="!isAdminRoute" />
+  <div v-if="!isAdminRoute" class="floating-prompts" aria-label="Avisos do aplicativo">
+    <PwaInstallPrompt />
+    <NotificationPermissionPrompt />
+  </div>
 </template>
 
 <style scoped>
@@ -54,6 +60,24 @@ const footerBottomSpace = computed<'none' | 'tab' | 'cart'>(() => {
 
 .mobile-bottom-spacer--cart {
   height: calc(140px + env(safe-area-inset-bottom));
+}
+
+.floating-prompts {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 45;
+  display: grid;
+  gap: 10px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+@media (max-width: 767px) {
+  .floating-prompts {
+    bottom: calc(88px + env(safe-area-inset-bottom));
+  }
 }
 
 @media (min-width: 768px) {

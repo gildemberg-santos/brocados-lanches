@@ -361,7 +361,7 @@ Implementado em `frontend/src/views/CheckoutView.vue` (US-122). A última seçã
 - Pedidos recentes.
 - Ações rápidas.
 
-Implementado em `frontend/src/views/admin/AdminDashboardView.vue` (US-121). O interruptor manual usa `PATCH /admin/store` com confirmação e auditoria; os indicadores vêm das APIs administrativas e o status efetivo continua calculado no servidor. Contagens indisponíveis aparecem como `—`, e a lista recente mostra apenas número, status e data.
+Implementado em `frontend/src/views/admin/AdminDashboardView.vue` (US-121). O interruptor manual usa `PATCH /admin/store` com confirmação e auditoria; os indicadores vêm das APIs administrativas e o status efetivo continua calculado no servidor. Contagens indisponíveis aparecem como `—`, e a lista recente mostra apenas número, status e data. Eventos em tempo real de criação, mudança de status ou exclusão de pedido atualizam os contadores e a lista de pedidos recentes sem recarregar a página.
 
 ### 6.3 Produtos — `/admin/produtos`
 
@@ -438,9 +438,9 @@ Implementado em `frontend/src/views/admin/AdminStoreView.vue` (US-065/US-025). O
 - Ação “Imprimir pedido” no detalhe, para reenviar uma segunda via à impressora da loja; sucesso e falha aparecem no mesmo feedback das ações de status, com mensagens específicas para integração desativada, timeout e falha da impressora (D-061).
 - Cancelamento com motivo.
 - Aviso discreto de conexão em tempo real; criações e transições feitas por outro operador recarregam a fila e o detalhe sem recarga da página (D-040).
-- O `AdminShell` mantém uma única conexão WebSocket administrativa e exibe `StatusToast` em todas as telas do painel. Novo pedido, mudança real de status e exclusão geram aviso visual e som curto; a transição feita pelo operador também avisa e o eco do servidor não duplica o aviso. Eventos de conexão e carga inicial não avisam (D-052, D-060).
+- O `AdminShell` mantém uma única conexão WebSocket administrativa e exibe `StatusToast` em todas as telas do painel. Novo pedido, mudança real de status e exclusão geram aviso visual e som curto; a transição feita pelo operador também avisa e o eco do servidor não duplica o aviso. Eventos de conexão e carga inicial não avisam (D-052, D-060). Ao abrir o site/painel, um prompt discreto pede a permissão de notificações do navegador (quando ainda está pendente); o som é liberado no primeiro gesto do usuário, pois navegadores não expõem uma permissão separada de áudio.
 
-Implementado em `frontend/src/views/admin/AdminOrdersView.vue` e `frontend/src/views/admin/AdminOrderDetailView.vue` (US-070 a US-072, US-074, US-078). As datas dos filtros usam UTC; a exibição usa `America/Fortaleza`.
+Implementado em `frontend/src/views/admin/AdminOrdersView.vue` e `frontend/src/views/admin/AdminOrderDetailView.vue` (US-070 a US-072, US-074, US-078). As datas dos filtros usam UTC; a exibição usa `America/Fortaleza`. A tela de Caixa (`/admin/caixa`) também escuta os mesmos eventos e recalcula a totalização do filtro atual sem esconder os valores exibidos.
 
 ### 6.9 Usuários — `/admin/usuarios` (owner)
 

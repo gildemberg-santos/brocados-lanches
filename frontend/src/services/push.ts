@@ -49,6 +49,23 @@ export async function fetchPushPublicKey(): Promise<{ publicKey: string; enabled
   return response.data
 }
 
+export async function requestNotificationPermission(): Promise<
+  NotificationPermission | 'unsupported'
+> {
+  if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported'
+  if (Notification.permission === 'granted') return 'granted'
+  try {
+    return await Notification.requestPermission()
+  } catch {
+    return Notification.permission
+  }
+}
+
+export function notificationPermission(): NotificationPermission | 'unsupported' {
+  if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported'
+  return Notification.permission
+}
+
 export async function subscribeBrowserPush(
   publicKey: string,
 ): Promise<PushSubscriptionPayload | null> {
@@ -56,7 +73,7 @@ export async function subscribeBrowserPush(
   const registration = await registerServiceWorker()
   if (!registration) return null
 
-  const permission = await Notification.requestPermission()
+  const permission = await requestNotificationPermission()
   if (permission !== 'granted') return null
 
   const existing = await registration.pushManager.getSubscription()

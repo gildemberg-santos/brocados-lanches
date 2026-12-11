@@ -10,12 +10,48 @@ const TONE_SECONDS = 0.12
 const GAP_SECONDS = 0.04
 const PEAK_VOLUME = 0.08
 
-export function playNotificationSound(): boolean {
+let sharedContext: AudioContext | null = null
+
+function getAudioContext(): AudioContext | null {
   const AudioContextConstructor = window.AudioContext
-  if (typeof AudioContextConstructor !== 'function') return false
+  if (typeof AudioContextConstructor !== 'function') return null
+  if (sharedContext && sharedContext.state !== 'closed') return sharedContext
+  try {
+    sharedContext = new AudioContextConstructor()
+    return sharedContext
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Desbloqueia o áudio durante um gesto do usuário (clique/toque/tecla).
+ * Navegadores móveis e desktop podem bloquear áudio até essa interação.
+ */
+export async function unlockNotificationSound(): Promise<boolean> {
+  const context = getAudioContext()
+  if (!context) return false
+  try {
+    if (context.state === 'suspended') {
+      await context.resume()
+    }
+    // Toca um buffer silencioso para satisfazer a política de autoplay.
+    const buffer = context.createBuffer(1, 1, context.sampleRate)
+    const source = context.createBufferSource()
+    source.buffer = buffer
+    source.connect(context.destination)
+    source.start(0)
+    return context.state === 'running'
+  } catch {
+    return false
+  }
+}
+
+export function playNotificationSound(): boolean {
+  const context = getAudioContext()
+  if (!context) return false
 
   try {
-    const context = new AudioContextConstructor()
     if (context.state === 'suspended') {
       void context.resume().catch(() => undefined)
     }
@@ -43,7 +79,6 @@ export function playNotificationSound(): boolean {
       if (index === TONES_HZ.length - 1) {
         oscillator.onended = () => {
           for (const node of nodes) node.disconnect()
-          void context.close().catch(() => undefined)
         }
       }
     })
@@ -52,4 +87,22 @@ export function playNotificationSound(): boolean {
   } catch {
     return false
   }
+}
+
+let unlockInstalled = false
+
+/** Registra desbloqueio de áudio no primeiro gesto do usuário. */
+export function installNotificationSoundUnlock(): void {
+  if (unlockInstalled || typeof window === 'undefined') return
+  unlockInstalled = true
+  const handler = (): void => {
+    void unlockNotificationSound().finally(() => {
+      window.removeEventListener('pointerdown', handler)
+      window.removeEventListener('keydown', handler)
+      window.removeEventListener('touchstart', handler)
+    })
+  }
+  window.addEventListener('pointerdown', handler, { passive: true })
+  window.addEventListener('keydown', handler)
+  window.addEventListener('touchstart', handler, { passive: true })
 }

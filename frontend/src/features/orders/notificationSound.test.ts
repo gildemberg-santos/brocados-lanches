@@ -1,6 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-
-import { playNotificationSound } from './notificationSound'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 class FakeAudioParam {
   setValueAtTime = vi.fn()
@@ -30,6 +28,7 @@ class FakeAudioContext {
   destination = new FakeAudioNode()
   oscillators: FakeOscillator[] = []
   gains: FakeGain[] = []
+  sampleRate = 44100
   resume = vi.fn().mockResolvedValue(undefined)
   close = vi.fn().mockResolvedValue(undefined)
 
@@ -51,6 +50,18 @@ class FakeAudioContext {
     this.gains.push(gain)
     return gain
   }
+
+  createBuffer(): unknown {
+    return {}
+  }
+
+  createBufferSource(): {
+    buffer: unknown
+    connect: ReturnType<typeof vi.fn>
+    start: ReturnType<typeof vi.fn>
+  } {
+    return { buffer: null, connect: vi.fn(), start: vi.fn() }
+  }
 }
 
 const original = Object.getOwnPropertyDescriptor(window, 'AudioContext')
@@ -66,7 +77,12 @@ function installAudioContext(context: FakeAudioContext): void {
   })
 }
 
-describe('playNotificationSound', () => {
+describe('notificationSound', () => {
+  beforeEach(() => {
+    vi.resetModules()
+    FakeAudioContext.instances = []
+  })
+
   afterEach(() => {
     FakeAudioContext.instances = []
     if (original) {
@@ -76,15 +92,17 @@ describe('playNotificationSound', () => {
     }
   })
 
-  it('não falha quando o navegador não oferece Web Audio', () => {
+  it('não falha quando o navegador não oferece Web Audio', async () => {
     Reflect.deleteProperty(window, 'AudioContext')
+    const { playNotificationSound } = await import('./notificationSound')
 
     expect(playNotificationSound()).toBe(false)
   })
 
-  it('toca dois tons curtos ligados à saída de áudio', () => {
+  it('toca dois tons curtos ligados à saída de áudio', async () => {
     const context = new FakeAudioContext()
     installAudioContext(context)
+    const { playNotificationSound } = await import('./notificationSound')
 
     expect(playNotificationSound()).toBe(true)
     expect(context.oscillators).toHaveLength(2)
@@ -96,9 +114,10 @@ describe('playNotificationSound', () => {
     expect(context.gains[0]?.connect).toHaveBeenCalledWith(context.destination)
   })
 
-  it('tenta retomar contexto suspenso e libera os nós ao terminar', () => {
+  it('tenta retomar contexto suspenso e libera os nós ao terminar', async () => {
     const context = new FakeAudioContext('suspended')
     installAudioContext(context)
+    const { playNotificationSound } = await import('./notificationSound')
 
     expect(playNotificationSound()).toBe(true)
     expect(context.resume).toHaveBeenCalledTimes(1)
@@ -108,10 +127,10 @@ describe('playNotificationSound', () => {
 
     expect(lastOscillator?.disconnect).toHaveBeenCalledTimes(1)
     expect(context.gains[1]?.disconnect).toHaveBeenCalledTimes(1)
-    expect(context.close).toHaveBeenCalledTimes(1)
+    expect(context.close).not.toHaveBeenCalled()
   })
 
-  it('não propaga erro quando o contexto não pode ser criado', () => {
+  it('não propaga erro quando o contexto não pode ser criado', async () => {
     Object.defineProperty(window, 'AudioContext', {
       configurable: true,
       value: class {
@@ -120,7 +139,19 @@ describe('playNotificationSound', () => {
         }
       },
     })
+    const { playNotificationSound } = await import('./notificationSound')
 
     expect(playNotificationSound()).toBe(false)
+  })
+
+  it('desbloqueia o áudio em gesto do usuário e reaproveita o contexto', async () => {
+    const context = new FakeAudioContext('suspended')
+    installAudioContext(context)
+    const { unlockNotificationSound, playNotificationSound } = await import('./notificationSound')
+
+    context.state = 'running'
+    await expect(unlockNotificationSound()).resolves.toBe(true)
+    expect(playNotificationSound()).toBe(true)
+    expect(FakeAudioContext.instances).toHaveLength(1)
   })
 })
