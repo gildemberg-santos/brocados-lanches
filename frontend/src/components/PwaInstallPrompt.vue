@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 import {
-  canInstallPwa,
+  canInstallPwaForManifest,
   dismissInstallPrompt,
   isInstallDismissed,
   isPwaInstalled,
@@ -10,13 +10,34 @@ import {
   subscribePwaInstall,
 } from '../features/pwa/install'
 
+const props = withDefaults(
+  defineProps<{
+    manifestHref?: '/manifest.webmanifest' | '/manifest-admin.webmanifest'
+    title?: string
+    description?: string
+  }>(),
+  {
+    manifestHref: '/manifest.webmanifest',
+    title: 'Instalar aplicativo',
+    description:
+      'Instale o Brocados no seu dispositivo para abrir mais rápido e receber alertas de pedidos.',
+  },
+)
+
 const visible = ref(false)
 const loading = ref(false)
 const message = ref('')
 let stop: (() => void) | null = null
 
+function scopeKey(): 'public' | 'admin' {
+  return props.manifestHref.includes('manifest-admin') ? 'admin' : 'public'
+}
+
 function refresh(): void {
-  visible.value = canInstallPwa() && !isInstallDismissed() && !isPwaInstalled()
+  visible.value =
+    canInstallPwaForManifest(props.manifestHref) &&
+    !isInstallDismissed(scopeKey()) &&
+    !isPwaInstalled()
 }
 
 async function install(): Promise<void> {
@@ -39,7 +60,7 @@ async function install(): Promise<void> {
 }
 
 function dismiss(): void {
-  dismissInstallPrompt()
+  dismissInstallPrompt(scopeKey())
   visible.value = false
 }
 
@@ -63,10 +84,8 @@ onBeforeUnmount(() => {
     aria-live="polite"
   >
     <div class="pwa-install__content">
-      <p class="pwa-install__title">Instalar aplicativo</p>
-      <p class="pwa-install__message">
-        Instale o Brocados no seu dispositivo para abrir mais rápido e receber alertas de pedidos.
-      </p>
+      <p class="pwa-install__title">{{ title }}</p>
+      <p class="pwa-install__message">{{ description }}</p>
       <p v-if="message" class="pwa-install__feedback">{{ message }}</p>
     </div>
     <div class="pwa-install__actions">

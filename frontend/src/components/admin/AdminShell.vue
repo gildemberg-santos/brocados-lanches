@@ -270,7 +270,11 @@ async function logout(): Promise<void> {
       @close="realtime.dismiss()"
     />
     <div class="admin-shell__floating-prompts" aria-label="Avisos do aplicativo">
-      <PwaInstallPrompt />
+      <PwaInstallPrompt
+        manifest-href="/manifest-admin.webmanifest"
+        title="Instalar painel admin"
+        description="Instale o painel da Brocados no seu dispositivo para abrir o admin direto e receber alertas de novos pedidos."
+      />
       <NotificationPermissionPrompt />
     </div>
   </div>

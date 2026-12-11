@@ -28,6 +28,8 @@ LOGO = Path("frontend/public/icons/logo.svg")
 BRAND_LOGO_VUE = Path("frontend/src/components/BrandLogo.vue")
 INDEX_HTML = Path("frontend/index.html")
 
+MANIFEST_ADMIN = Path("frontend/public/manifest-admin.webmanifest")
+
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 CHANNELS_BY_COLOR_TYPE = {0: 1, 2: 3, 4: 2, 6: 4}
 
@@ -276,37 +278,37 @@ def _normalize_svg_path(value: str) -> str:
     return re.sub(r"\s+", " ", value).strip()
 
 
-def validate_manifest(root: Path, background: str) -> list[str]:
-    """Confere a declaração dos ícones e as cores do manifest."""
+def _validate_manifest_file(
+    root: Path, manifest_path: Path, background: str, *, expected: dict[str, str]
+) -> list[str]:
+    """Confere a declaração dos ícones e as cores de um manifest."""
     errors: list[str] = []
-    path = root / MANIFEST
+    path = root / manifest_path
     if not path.is_file():
-        return [f"{MANIFEST}: arquivo ausente"]
+        return [f"{manifest_path}: arquivo ausente"]
     try:
         manifest = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as error:
-        return [f"{MANIFEST}: JSON inválido ({error})"]
+        return [f"{manifest_path}: JSON inválido ({error})"]
 
     for field in ("background_color", "theme_color"):
         value = str(manifest.get(field, "")).strip().upper()
         if value != background.strip().upper():
             errors.append(
-                f"{MANIFEST}: {field} {value or 'ausente'} diverge do token "
+                f"{manifest_path}: {field} {value or 'ausente'} diverge do token "
                 f"--bg-primary ({background.strip()})"
             )
 
-    if str(manifest.get("id", "")).strip() != "/":
-        errors.append(f"{MANIFEST}: id ausente ou diferente de '/'")
+    for field, want in expected.items():
+        if str(manifest.get(field, "")).strip() != want:
+            errors.append(f"{manifest_path}: {field} deveria ser {want!r}")
+
     if str(manifest.get("display", "")).strip() != "standalone":
-        errors.append(f"{MANIFEST}: display deveria ser standalone")
-    if str(manifest.get("start_url", "")).strip() != "/":
-        errors.append(f"{MANIFEST}: start_url deveria ser '/'")
-    if str(manifest.get("scope", "")).strip() != "/":
-        errors.append(f"{MANIFEST}: scope deveria ser '/'")
+        errors.append(f"{manifest_path}: display deveria ser standalone")
 
     declared = manifest.get("icons")
     if not isinstance(declared, list):
-        return errors + [f"{MANIFEST}: lista `icons` ausente"]
+        return errors + [f"{manifest_path}: lista `icons` ausente"]
 
     by_source = {
         str(item.get("src", "")): item
@@ -317,20 +319,39 @@ def validate_manifest(root: Path, background: str) -> list[str]:
         source = f"/icons/{icon.filename}"
         item = by_source.get(source)
         if item is None:
-            errors.append(f"{MANIFEST}: ícone {source} não declarado")
+            errors.append(f"{manifest_path}: ícone {source} não declarado")
             continue
         if str(item.get("sizes", "")).strip() != f"{icon.size}x{icon.size}":
             errors.append(
-                f"{MANIFEST}: {source} deveria declarar sizes "
+                f"{manifest_path}: {source} deveria declarar sizes "
                 f"{icon.size}x{icon.size}"
             )
         if str(item.get("type", "")).strip() != "image/png":
-            errors.append(f"{MANIFEST}: {source} deveria usar type image/png")
+            errors.append(f"{manifest_path}: {source} deveria usar type image/png")
         purpose = str(item.get("purpose", "any")).strip()
         if icon.purpose == "maskable" and purpose != "maskable":
-            errors.append(f"{MANIFEST}: {source} deveria ter purpose maskable")
+            errors.append(f"{manifest_path}: {source} deveria ter purpose maskable")
         if icon.purpose == "any" and purpose == "maskable":
-            errors.append(f"{MANIFEST}: {source} não deveria ser maskable")
+            errors.append(f"{manifest_path}: {source} não deveria ser maskable")
+    return errors
+
+
+def validate_manifest(root: Path, background: str) -> list[str]:
+    """Confere os manifests do cliente e do admin."""
+    errors = _validate_manifest_file(
+        root,
+        MANIFEST,
+        background,
+        expected={"id": "/", "start_url": "/", "scope": "/"},
+    )
+    errors.extend(
+        _validate_manifest_file(
+            root,
+            MANIFEST_ADMIN,
+            background,
+            expected={"id": "/admin", "start_url": "/admin", "scope": "/admin"},
+        )
+    )
     return errors
 
 

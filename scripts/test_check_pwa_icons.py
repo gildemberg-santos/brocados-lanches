@@ -101,7 +101,16 @@ class CheckPwaIconsTest(unittest.TestCase):
             "theme_color": "#0A0A0A",
             "icons": icons,
         }
+        admin = {
+            **manifest,
+            "id": "/admin",
+            "name": "Brocados Admin",
+            "short_name": "Brocados Admin",
+            "start_url": "/admin",
+            "scope": "/admin",
+        }
         self.write("frontend/public/manifest.webmanifest", json.dumps(manifest))
+        self.write("frontend/public/manifest-admin.webmanifest", json.dumps(admin))
 
     def write_index(self) -> None:
         self.write(

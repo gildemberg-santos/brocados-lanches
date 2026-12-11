@@ -9,7 +9,7 @@ export interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>
 }
 
-const DISMISSED_KEY = 'brocados-pwa-install-dismissed'
+const DISMISSED_KEY_PREFIX = 'brocados-pwa-install-dismissed'
 
 type Listener = () => void
 
@@ -38,29 +38,48 @@ export function isPwaInstalled(): boolean {
   return installed || isStandalone()
 }
 
-export function isInstallDismissed(): boolean {
+function matchesManifestScope(manifestHref: string): boolean {
+  if (typeof window === 'undefined') return true
+  const path = window.location.pathname
+  if (manifestHref.includes('manifest-admin')) {
+    return path === '/admin' || path.startsWith('/admin/')
+  }
+  return !(path === '/admin' || path.startsWith('/admin/'))
+}
+
+export function canInstallPwaForManifest(manifestHref: string): boolean {
+  return canInstallPwa() && matchesManifestScope(manifestHref)
+}
+
+export type PwaScope = 'public' | 'admin'
+
+function dismissedKey(scope: string): string {
+  return `${DISMISSED_KEY_PREFIX}:${scope}`
+}
+
+export function isInstallDismissed(scope = 'public'): boolean {
   if (typeof localStorage === 'undefined') return false
   try {
-    return localStorage.getItem(DISMISSED_KEY) === '1'
+    return localStorage.getItem(dismissedKey(scope)) === '1'
   } catch {
     return false
   }
 }
 
-export function dismissInstallPrompt(): void {
+export function dismissInstallPrompt(scope = 'public'): void {
   if (typeof localStorage === 'undefined') return
   try {
-    localStorage.setItem(DISMISSED_KEY, '1')
+    localStorage.setItem(dismissedKey(scope), '1')
   } catch {
     // noop
   }
   notify()
 }
 
-export function clearInstallDismissed(): void {
+export function clearInstallDismissed(scope = 'public'): void {
   if (typeof localStorage === 'undefined') return
   try {
-    localStorage.removeItem(DISMISSED_KEY)
+    localStorage.removeItem(dismissedKey(scope))
   } catch {
     // noop
   }

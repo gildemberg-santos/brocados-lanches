@@ -27,13 +27,25 @@ describe('PwaInstallPrompt', () => {
   })
 
   it('mostra o botão quando o navegador libera instalação', async () => {
+    window.history.pushState({}, '', '/')
     const wrapper = mount(PwaInstallPrompt)
     handleBeforeInstallPrompt(installEvent())
     await flushPromises()
     expect(wrapper.text()).toContain('Instalar app')
   })
 
+  it('não mostra prompt admin fora de /admin', async () => {
+    window.history.pushState({}, '', '/')
+    const wrapper = mount(PwaInstallPrompt, {
+      props: { manifestHref: '/manifest-admin.webmanifest', title: 'Instalar painel admin' },
+    })
+    handleBeforeInstallPrompt(installEvent())
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('Instalar painel admin')
+  })
+
   it('chama o prompt de instalação', async () => {
+    window.history.pushState({}, '', '/')
     const event = installEvent('accepted')
     const wrapper = mount(PwaInstallPrompt)
     handleBeforeInstallPrompt(event)

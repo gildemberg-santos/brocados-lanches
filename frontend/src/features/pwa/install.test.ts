@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   _resetPwaInstallState,
   canInstallPwa,
+  canInstallPwaForManifest,
   dismissInstallPrompt,
   handleAppInstalled,
   handleBeforeInstallPrompt,
@@ -38,10 +39,12 @@ describe('pwa install', () => {
     expect(canInstallPwa()).toBe(false)
   })
 
-  it('dispensa o prompt e lembra a escolha', () => {
-    expect(isInstallDismissed()).toBe(false)
-    dismissInstallPrompt()
-    expect(isInstallDismissed()).toBe(true)
+  it('dispensa o prompt e lembra a escolha por escopo', () => {
+    expect(isInstallDismissed('public')).toBe(false)
+    expect(isInstallDismissed('admin')).toBe(false)
+    dismissInstallPrompt('admin')
+    expect(isInstallDismissed('admin')).toBe(true)
+    expect(isInstallDismissed('public')).toBe(false)
   })
 
   it('marca como instalado no evento appinstalled', () => {
@@ -49,5 +52,16 @@ describe('pwa install', () => {
     expect(canInstallPwa()).toBe(true)
     handleAppInstalled()
     expect(canInstallPwa()).toBe(false)
+  })
+
+  it('só oferece o manifest do contexto atual', () => {
+    handleBeforeInstallPrompt(makeEvent())
+    window.history.pushState({}, '', '/')
+    expect(canInstallPwaForManifest('/manifest.webmanifest')).toBe(true)
+    expect(canInstallPwaForManifest('/manifest-admin.webmanifest')).toBe(false)
+
+    window.history.pushState({}, '', '/admin/pedidos')
+    expect(canInstallPwaForManifest('/manifest.webmanifest')).toBe(false)
+    expect(canInstallPwaForManifest('/manifest-admin.webmanifest')).toBe(true)
   })
 })

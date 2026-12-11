@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watchEffect } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 
 import CustomerOrderNotifications from './components/CustomerOrderNotifications.vue'
@@ -25,6 +25,16 @@ const footerBottomSpace = computed<'none' | 'tab' | 'cart'>(() => {
   }
   return showTabBar.value ? 'tab' : 'none'
 })
+
+const manifestHref = computed(() =>
+  isAdminRoute.value ? '/manifest-admin.webmanifest' : '/manifest.webmanifest',
+)
+
+watchEffect(() => {
+  if (typeof document === 'undefined') return
+  const link = document.head.querySelector<HTMLLinkElement>('link[rel="manifest"]')
+  if (link) link.href = manifestHref.value
+})
 </script>
 
 <template>
@@ -44,7 +54,23 @@ const footerBottomSpace = computed<'none' | 'tab' | 'cart'>(() => {
   <MobileTabBar v-if="showTabBar" />
   <CustomerOrderNotifications v-if="!isAdminRoute" />
   <div v-if="!isAdminRoute" class="floating-prompts" aria-label="Avisos do aplicativo">
-    <PwaInstallPrompt />
+    <PwaInstallPrompt
+      manifest-href="/manifest.webmanifest"
+      title="Instalar aplicativo"
+      description="Instale o Brocados no seu dispositivo para abrir mais rápido e receber alertas dos seus pedidos."
+    />
+    <NotificationPermissionPrompt />
+  </div>
+  <div
+    v-else-if="route.name === 'admin-login'"
+    class="floating-prompts"
+    aria-label="Avisos do aplicativo"
+  >
+    <PwaInstallPrompt
+      manifest-href="/manifest-admin.webmanifest"
+      title="Instalar painel admin"
+      description="Instale o painel da Brocados no seu dispositivo para abrir o admin direto e receber alertas de novos pedidos."
+    />
     <NotificationPermissionPrompt />
   </div>
 </template>
