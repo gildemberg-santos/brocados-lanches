@@ -2,7 +2,7 @@
  * Handler de fetch mínimo para instalabilidade/offline básico: nunca cacheia
  * /api/ (preço, disponibilidade, status e PII vêm sempre do servidor). */
 
-const CACHE_NAME = 'brocados-pwa-v1'
+const CACHE_NAME = 'brocados-pwa-v2'
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/logo.svg']
 
 self.addEventListener('install', (event) => {
@@ -89,6 +89,7 @@ self.addEventListener('push', (event) => {
       badge: '/icons/icon-192.png',
       data: { url },
       renotify: true,
+      silent: false,
     }),
   )
 })

@@ -111,10 +111,26 @@ describe('useAdminRealtimeStore', () => {
     store.start()
     store.onEvent((event) => events.push(event))
 
-    emit({ type: 'order.created', orderId: 'order-2', status: 'pending' })
-    emit({ type: 'order.deleted', orderId: 'order-3' })
+    emit({
+      type: 'order.created',
+      orderId: 'order-2',
+      orderNumber: 1043,
+      status: 'pending',
+      createdAt: '2026-12-04T21:30:00Z',
+    })
+    emit({ type: 'order.deleted', orderId: 'order-3', orderNumber: 1044 })
 
     expect(events.map((event) => event.type)).toEqual(['order.created', 'order.deleted'])
+  })
+
+  it('notifica exclusão de pedido com som', () => {
+    const store = useAdminRealtimeStore()
+    store.start()
+
+    emit({ type: 'order.deleted', orderId: 'order-3', orderNumber: 1044 })
+
+    expect(store.notification?.message).toBe(`Pedido #${1044} excluído`)
+    expect(mockedPlayNotificationSound).toHaveBeenCalledTimes(1)
   })
 
   it('fecha a conexão apenas quando a última referência para', () => {

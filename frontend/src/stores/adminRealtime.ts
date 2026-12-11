@@ -29,29 +29,42 @@ export const useAdminRealtimeStore = defineStore('adminRealtime', () => {
   let stopEvents: (() => void) | null = null
   let refs = 0
 
+  function showNotification(message: string, dedupeKey: string): void {
+    if (!dedupeKey || seen.has(dedupeKey)) return
+    seen.add(dedupeKey)
+    notification.value = { id: `${dedupeKey}|${sequence++}`, message }
+    playNotificationSound()
+  }
+
   function notify(event: OrderEvent): void {
     const isCreated = event.type === 'order.created'
     const isUpdated = event.type === 'order.updated'
-    if ((!isCreated && !isUpdated) || !event.status) return
+    const isDeleted = event.type === 'order.deleted'
+    if (!isCreated && !isUpdated && !isDeleted) return
+    if ((isCreated || isUpdated) && !event.status) return
 
+    const orderId = event.orderId ?? event.publicId ?? ''
     const key = isCreated
-      ? `created|${event.orderId ?? event.publicId ?? ''}|${event.createdAt ?? ''}`
-      : `updated|${event.orderId ?? event.publicId ?? ''}|${event.status}|${event.updatedAt ?? ''}`
-    if (seen.has(key)) return
-    seen.add(key)
+      ? `created|${orderId}|${event.createdAt ?? ''}`
+      : isDeleted
+        ? `deleted|${orderId}`
+        : `updated|${orderId}|${event.status ?? ''}|${event.updatedAt ?? ''}`
 
     const orderNumber = event.orderNumber ? ` #${event.orderNumber}` : ''
-    const status = isOrderStatus(event.status) ? ORDER_STATUS_LABELS[event.status] : event.status
+    const status =
+      event.status && isOrderStatus(event.status)
+        ? ORDER_STATUS_LABELS[event.status]
+        : (event.status ?? '')
     const createdAt = event.createdAt ? formatOrderDateTime(event.createdAt) : ''
     const when = createdAt && createdAt !== '—' ? ` · realizado em ${createdAt}` : ''
 
-    notification.value = {
-      id: `${key}|${sequence++}`,
-      message: isCreated
-        ? `Novo pedido${orderNumber}${when}`
-        : `Pedido${orderNumber}${when}: ${status}`,
-    }
-    playNotificationSound()
+    const message = isCreated
+      ? `Novo pedido${orderNumber}${when}`
+      : isDeleted
+        ? `Pedido${orderNumber} excluído`
+        : `Pedido${orderNumber}${when}: ${status}`
+
+    showNotification(message, key)
   }
 
   /** Anuncia uma ação local e deduplica o eco que chega pelo WebSocket. */
