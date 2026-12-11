@@ -25,6 +25,11 @@ defineProps<{ name: string }>()
       <path d="M6 3h12v18l-2-1-2 1-2-1-2 1-2-1-2 1Z" />
       <path d="M9 8h6M9 12h6M9 16h4" />
     </g>
+    <g v-else-if="name === 'admin-cashier'">
+      <path d="M4 7h16v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" />
+      <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+      <circle cx="12" cy="13" r="2" />
+    </g>
     <g v-else-if="name === 'admin-products'">
       <path d="M12 3 4 7.5v9L12 21l8-4.5v-9Z" />
       <path d="M12 3v18M4 7.5l8 4.5 8-4.5" />

@@ -104,3 +104,38 @@ func MaskName(name string) string {
 	}
 	return strings.Join(parts, " ")
 }
+
+// AdminOrderSummaryQuery filtra a totalização do caixa. Reaproveita as mesmas
+// regras de filtro da fila, sem paginação nem ordenação.
+type AdminOrderSummaryQuery struct {
+	Status      string
+	Fulfillment Fulfillment
+	From        *time.Time
+	To          *time.Time
+	Search      string
+}
+
+// AdminOrderSummary agrega valores dos pedidos filtrados para o caixa.
+type AdminOrderSummary struct {
+	OrderCount       int64
+	SubtotalCents    int64
+	DeliveryFeeCents int64
+	CardFeeCents     int64
+	TotalCents       int64
+	ByStatus         []AdminOrderStatusSummary
+	ByPaymentMethod  []AdminOrderPaymentSummary
+}
+
+// AdminOrderStatusSummary totaliza pedidos por status.
+type AdminOrderStatusSummary struct {
+	Status     string
+	Count      int64
+	TotalCents int64
+}
+
+// AdminOrderPaymentSummary totaliza pedidos por forma de pagamento.
+type AdminOrderPaymentSummary struct {
+	Method     string
+	Count      int64
+	TotalCents int64
+}

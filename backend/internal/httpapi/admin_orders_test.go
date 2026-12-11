@@ -38,6 +38,20 @@ func (f *fakeAdminOrdersHandlerService) List(_ context.Context, query domain.Adm
 	}, f.err
 }
 
+func (f *fakeAdminOrdersHandlerService) Summarize(_ context.Context, query domain.AdminOrderSummaryQuery) (domain.AdminOrderSummary, error) {
+	f.calls++
+	f.query = domain.AdminOrderListQuery{Status: query.Status, Fulfillment: query.Fulfillment, From: query.From, To: query.To, Search: query.Search}
+	return domain.AdminOrderSummary{
+		OrderCount:       2,
+		SubtotalCents:    5000,
+		DeliveryFeeCents: 1000,
+		CardFeeCents:     200,
+		TotalCents:       6200,
+		ByStatus:         []domain.AdminOrderStatusSummary{{Status: domain.OrderStatusPending, Count: 2, TotalCents: 6200}},
+		ByPaymentMethod:  []domain.AdminOrderPaymentSummary{{Method: domain.PaymentMethodCash, Count: 2, TotalCents: 6200}},
+	}, f.err
+}
+
 func (f *fakeAdminOrdersHandlerService) Get(_ context.Context, id string) (domain.Order, error) {
 	f.calls++
 	f.id = id
@@ -431,5 +445,35 @@ func TestAdminDeleteOrderRejectsBadCSRF(t *testing.T) {
 	router.ServeHTTP(response, request)
 	if response.Code != http.StatusForbidden {
 		t.Fatalf("status = %d, want 403", response.Code)
+	}
+}
+
+func TestAdminOrderSummaryReturnsTotals(t *testing.T) {
+	orders := &fakeAdminOrdersHandlerService{}
+	router := newAdminOrdersTestRouter(newAdminOperatorAuth(), orders)
+
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, newAdminRequest(http.MethodGet, "/api/v1/admin/orders/summary?status=pending&fulfillment=delivery&from=2026-11-22T00:00:00Z&q=8708", ""))
+	if response.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body = %s", response.Code, response.Body.String())
+	}
+	if orders.query.Status != domain.OrderStatusPending || orders.query.Fulfillment != domain.FulfillmentDelivery || orders.query.Search != "8708" {
+		t.Fatalf("query = %+v", orders.query)
+	}
+
+	var envelope struct {
+		Data adminOrderSummaryResponse `json:"data"`
+	}
+	if err := json.Unmarshal(response.Body.Bytes(), &envelope); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	if envelope.Data.OrderCount != 2 || envelope.Data.TotalCents != 6200 || envelope.Data.DeliveryFeeCents != 1000 {
+		t.Fatalf("summary = %+v", envelope.Data)
+	}
+	if len(envelope.Data.ByStatus) != 1 || envelope.Data.ByStatus[0].Status != domain.OrderStatusPending {
+		t.Fatalf("byStatus = %+v", envelope.Data.ByStatus)
+	}
+	if len(envelope.Data.ByPaymentMethod) != 1 || envelope.Data.ByPaymentMethod[0].Method != domain.PaymentMethodCash {
+		t.Fatalf("byPaymentMethod = %+v", envelope.Data.ByPaymentMethod)
 	}
 }

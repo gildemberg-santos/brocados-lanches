@@ -19,6 +19,7 @@ type fakeAdminOrderRepository struct {
 	listed             []domain.Order
 	total              int64
 	lastQuery          domain.AdminOrderListQuery
+	lastSummaryQuery   domain.AdminOrderSummaryQuery
 	lastExpectedStatus string
 	lastUpdated        domain.Order
 	lastAudit          domain.AuditLog
@@ -38,6 +39,19 @@ func newFakeAdminOrderRepository() *fakeAdminOrderRepository {
 func (f *fakeAdminOrderRepository) AdminListOrders(_ context.Context, query domain.AdminOrderListQuery) ([]domain.Order, int64, error) {
 	f.lastQuery = query
 	return f.listed, f.total, f.listErr
+}
+
+func (f *fakeAdminOrderRepository) AdminSummarizeOrders(_ context.Context, query domain.AdminOrderSummaryQuery) (domain.AdminOrderSummary, error) {
+	f.lastSummaryQuery = query
+	return domain.AdminOrderSummary{
+		OrderCount:       2,
+		SubtotalCents:    5000,
+		DeliveryFeeCents: 1000,
+		CardFeeCents:     200,
+		TotalCents:       6200,
+		ByStatus:         []domain.AdminOrderStatusSummary{{Status: domain.OrderStatusPending, Count: 2, TotalCents: 6200}},
+		ByPaymentMethod:  []domain.AdminOrderPaymentSummary{{Method: domain.PaymentMethodCash, Count: 2, TotalCents: 6200}},
+	}, f.listErr
 }
 
 func (f *fakeAdminOrderRepository) FindByID(_ context.Context, id string) (domain.Order, error) {
@@ -320,5 +334,27 @@ func TestAdminOrderServiceDeleteErrors(t *testing.T) {
 	}
 	if repo.deleted {
 		t.Error("failed delete must not be reported as done")
+	}
+}
+
+func TestAdminOrderServiceSummarizeNormalizesAndRejectsInvalidFilters(t *testing.T) {
+	repo := newFakeAdminOrderRepository()
+	service := newAdminOrderTestService(repo)
+
+	summary, err := service.Summarize(context.Background(), domain.AdminOrderSummaryQuery{Status: domain.OrderStatusPending, Search: " 8708 "})
+	if err != nil {
+		t.Fatalf("Summarize() error = %v", err)
+	}
+	if summary.OrderCount != 2 || summary.TotalCents != 6200 {
+		t.Fatalf("summary = %+v", summary)
+	}
+	if repo.lastSummaryQuery.Status != domain.OrderStatusPending || repo.lastSummaryQuery.Search != "8708" {
+		t.Fatalf("summary query = %+v", repo.lastSummaryQuery)
+	}
+
+	_, err = service.Summarize(context.Background(), domain.AdminOrderSummaryQuery{Status: "invalido"})
+	var validationError *domain.ValidationError
+	if !errors.As(err, &validationError) || validationError.Field != "status" {
+		t.Fatalf("error = %v, want status validation error", err)
 	}
 }

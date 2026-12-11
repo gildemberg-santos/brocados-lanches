@@ -11,6 +11,7 @@ export interface AdminNavItem {
 export const adminNavItems: readonly AdminNavItem[] = [
   { label: 'Painel', name: 'admin-dashboard' },
   { label: 'Pedidos', name: 'admin-orders' },
+  { label: 'Caixa', name: 'admin-cashier' },
   { label: 'Produtos', name: 'admin-products' },
   { label: 'Categorias', name: 'admin-categories' },
   { label: 'Adicionais', name: 'admin-addons' },

@@ -829,6 +829,7 @@ Resposta/corpo parcial:
 | Método | Rota | Papel | Função |
 |---|---|---|---|
 | GET | `/admin/orders` | operator/owner | Fila paginada |
+| GET | `/admin/orders/summary` | operator/owner | Totais do caixa por filtro |
 | GET | `/admin/orders/{id}` | operator/owner | Detalhe completo |
 | PATCH | `/admin/orders/{id}/status` | operator/owner | Transição de status |
 | DELETE | `/admin/orders/{id}` | owner | Exclusão física do pedido, com auditoria sem PII |

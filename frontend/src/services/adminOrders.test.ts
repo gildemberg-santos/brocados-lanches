@@ -5,6 +5,7 @@ import {
   deleteAdminOrder,
   fetchAdminOrder,
   fetchAdminOrders,
+  fetchAdminOrderSummary,
   updateAdminOrderStatus,
 } from './adminOrders'
 
@@ -52,6 +53,29 @@ describe('adminOrders service', () => {
 
     expect(mockedGet).toHaveBeenCalledWith(
       '/api/v1/admin/orders?page=2&pageSize=10&status=pending&fulfillment=delivery&from=2026-11-22T00%3A00%3A00Z&q=8708&sort=number&order=asc',
+    )
+  })
+
+  it('carrega o resumo do caixa com filtros', async () => {
+    mockedGetData.mockResolvedValue({
+      orderCount: 1,
+      subtotalCents: 1000,
+      deliveryFeeCents: 0,
+      cardFeeCents: 0,
+      totalCents: 1000,
+      byStatus: [],
+      byPaymentMethod: [],
+    })
+
+    await fetchAdminOrderSummary({
+      status: 'delivered',
+      fulfillment: 'pickup',
+      from: '2026-11-22T00:00:00Z',
+      q: '42',
+    })
+
+    expect(mockedGetData).toHaveBeenCalledWith(
+      '/api/v1/admin/orders/summary?status=delivered&fulfillment=pickup&from=2026-11-22T00%3A00%3A00Z&q=42',
     )
   })
 

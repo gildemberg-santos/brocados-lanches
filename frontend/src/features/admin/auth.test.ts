@@ -36,6 +36,7 @@ describe('regras de autenticação administrativa', () => {
     const operatorItems = visibleAdminNav('operator').map((item) => item.name)
 
     expect(operatorItems).toContain('admin-products')
+    expect(operatorItems).toContain('admin-cashier')
     expect(operatorItems).not.toContain('admin-users')
     expect(operatorItems).not.toContain('admin-audit')
     expect(operatorItems).not.toContain('admin-webhook')

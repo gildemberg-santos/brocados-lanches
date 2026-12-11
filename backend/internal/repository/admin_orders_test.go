@@ -166,6 +166,48 @@ func TestAdminOrderRepositoryUpdateStatusWithAuditAndCompareAndSet(t *testing.T)
 	}
 }
 
+func TestAdminOrderRepositorySummarize(t *testing.T) {
+	ctx := testContext(t)
+	database := openCatalogTestDatabase(t)
+	repository, err := NewOrderRepository(database)
+	if err != nil {
+		t.Fatalf("NewOrderRepository() error = %v", err)
+	}
+
+	base := time.Date(2026, 11, 22, 18, 0, 0, 0, time.UTC)
+	insertDocument(t, ctx, database.Collection(CollectionOrders),
+		adminOrderDocumentFixture(domain.OrderStatusPending, 41, domain.FulfillmentDelivery, "+5585992358708", base),
+		adminOrderDocumentFixture(domain.OrderStatusDelivered, 42, domain.FulfillmentPickup, "+5585998854321", base.Add(-time.Hour)),
+		adminOrderDocumentFixture(domain.OrderStatusCancelled, 43, domain.FulfillmentDelivery, "+5585991112223", base.Add(-2*time.Hour)),
+	)
+
+	summary, err := repository.AdminSummarizeOrders(ctx, domain.AdminOrderSummaryQuery{})
+	if err != nil {
+		t.Fatalf("AdminSummarizeOrders() error = %v", err)
+	}
+	if summary.OrderCount != 3 || summary.TotalCents != 8400 || summary.SubtotalCents != 6900 || summary.DeliveryFeeCents != 1500 {
+		t.Fatalf("summary = %+v", summary)
+	}
+	if len(summary.ByStatus) != 3 {
+		t.Fatalf("byStatus = %+v", summary.ByStatus)
+	}
+	if len(summary.ByPaymentMethod) != 1 || summary.ByPaymentMethod[0].Method != domain.PaymentMethodCash || summary.ByPaymentMethod[0].Count != 3 {
+		t.Fatalf("byPaymentMethod = %+v", summary.ByPaymentMethod)
+	}
+
+	from := base.Add(-90 * time.Minute)
+	to := base.Add(time.Minute)
+	filtered, err := repository.AdminSummarizeOrders(ctx, domain.AdminOrderSummaryQuery{
+		Status: domain.OrderStatusDelivered, Fulfillment: domain.FulfillmentPickup, From: &from, To: &to,
+	})
+	if err != nil {
+		t.Fatalf("filtered summary error = %v", err)
+	}
+	if filtered.OrderCount != 1 || filtered.TotalCents != 2800 {
+		t.Fatalf("filtered summary = %+v", filtered)
+	}
+}
+
 func TestAdminOrderRepositoryDeleteWithAudit(t *testing.T) {
 	ctx := testContext(t)
 	database := openCatalogTestDatabase(t)

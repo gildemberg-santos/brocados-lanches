@@ -5,6 +5,8 @@ import type {
   AdminOrderListItem,
   AdminOrderListQuery,
   AdminOrderStatusRequest,
+  AdminOrderSummary,
+  AdminOrderSummaryQuery,
 } from '../types/order'
 
 const BASE_PATH = '/api/v1/admin/orders'
@@ -33,10 +35,36 @@ function buildQuery(query: AdminOrderListQuery): string {
   return serialized ? `?${serialized}` : ''
 }
 
+function buildSummaryQuery(query: AdminOrderSummaryQuery): string {
+  const params = new URLSearchParams()
+  const values: Record<string, string | undefined> = {
+    status: query.status,
+    fulfillment: query.fulfillment,
+    from: query.from,
+    to: query.to,
+    q: query.q,
+  }
+
+  for (const [key, value] of Object.entries(values)) {
+    if (value) {
+      params.set(key, value)
+    }
+  }
+
+  const serialized = params.toString()
+  return serialized ? `?${serialized}` : ''
+}
+
 export function fetchAdminOrders(
   query: AdminOrderListQuery = {},
 ): Promise<AdminPage<AdminOrderListItem>> {
   return get<AdminPage<AdminOrderListItem>>(`${BASE_PATH}${buildQuery(query)}`)
+}
+
+export function fetchAdminOrderSummary(
+  query: AdminOrderSummaryQuery = {},
+): Promise<AdminOrderSummary> {
+  return getData<AdminOrderSummary>(`${BASE_PATH}/summary${buildSummaryQuery(query)}`)
 }
 
 export function fetchAdminOrder(id: string): Promise<AdminOrderDetail> {

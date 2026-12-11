@@ -166,6 +166,7 @@ func NewRouter(deps Dependencies) http.Handler {
 				protected.Post("/uploads", handleAdminCreateUpload(deps.Uploads, logger))
 
 				protected.Get("/orders", handleAdminListOrders(deps.AdminOrders, logger))
+				protected.Get("/orders/summary", handleAdminOrderSummary(deps.AdminOrders, logger))
 				protected.Get("/orders/events", handleAdminOrderEvents(deps.Events, logger))
 				protected.Get("/orders/{id}", handleAdminGetOrder(deps.AdminOrders, logger))
 				protected.Patch("/orders/{id}/status", handleAdminUpdateOrderStatus(deps.AdminOrders, deps.Events, deps.Notifier, deps.Push, logger))

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/brocados-lanches/api/internal/domain"
@@ -13,6 +14,7 @@ import (
 // status. O compare-and-set na escrita impede duas transições concorrentes.
 type AdminOrderRepository interface {
 	AdminListOrders(ctx context.Context, query domain.AdminOrderListQuery) ([]domain.Order, int64, error)
+	AdminSummarizeOrders(ctx context.Context, query domain.AdminOrderSummaryQuery) (domain.AdminOrderSummary, error)
 	FindByID(ctx context.Context, id string) (domain.Order, error)
 	AdminUpdateOrderStatus(ctx context.Context, id, expectedStatus string, order domain.Order, audit domain.AuditLog) error
 	AdminDeleteOrder(ctx context.Context, id string, audit domain.AuditLog) error
@@ -67,6 +69,26 @@ func (s *AdminOrderService) List(ctx context.Context, query domain.AdminOrderLis
 	return newAdminPage(items, domain.AdminListQuery{
 		Page: normalized.Page, PageSize: normalized.PageSize,
 	}, total), nil
+}
+
+// Summarize devolve os totais do caixa para o mesmo recorte de filtros da fila.
+// O resultado é agregado no banco e não inclui dados pessoais.
+func (s *AdminOrderService) Summarize(ctx context.Context, query domain.AdminOrderSummaryQuery) (domain.AdminOrderSummary, error) {
+	normalized, err := normalizeAdminOrderSummaryQuery(query)
+	if err != nil {
+		return domain.AdminOrderSummary{}, err
+	}
+	summary, err := s.repo.AdminSummarizeOrders(ctx, normalized)
+	if err != nil {
+		return domain.AdminOrderSummary{}, fmt.Errorf("summarize admin orders: %w", err)
+	}
+	if summary.ByStatus == nil {
+		summary.ByStatus = []domain.AdminOrderStatusSummary{}
+	}
+	if summary.ByPaymentMethod == nil {
+		summary.ByPaymentMethod = []domain.AdminOrderPaymentSummary{}
+	}
+	return summary, nil
 }
 
 // Get devolve o detalhe completo: o painel autenticado precisa dos dados de
@@ -198,6 +220,25 @@ func normalizeAdminOrderQuery(query domain.AdminOrderListQuery) (domain.AdminOrd
 		return query, invalidField("order", domain.CodeInvalid, "must be asc or desc")
 	}
 
+	summaryQuery, err := normalizeAdminOrderSummaryQuery(domain.AdminOrderSummaryQuery{
+		Status:      query.Status,
+		Fulfillment: query.Fulfillment,
+		From:        query.From,
+		To:          query.To,
+		Search:      query.Search,
+	})
+	if err != nil {
+		return query, err
+	}
+	query.Status = summaryQuery.Status
+	query.Fulfillment = summaryQuery.Fulfillment
+	query.From = summaryQuery.From
+	query.To = summaryQuery.To
+	query.Search = summaryQuery.Search
+	return query, nil
+}
+
+func normalizeAdminOrderSummaryQuery(query domain.AdminOrderSummaryQuery) (domain.AdminOrderSummaryQuery, error) {
 	if query.Status != "" && !domain.IsKnownOrderStatus(query.Status) {
 		return query, invalidField("status", domain.CodeInvalid, "unsupported status")
 	}
@@ -207,6 +248,7 @@ func normalizeAdminOrderQuery(query domain.AdminOrderListQuery) (domain.AdminOrd
 	if query.From != nil && query.To != nil && query.From.After(*query.To) {
 		return query, invalidField("from", domain.CodeInvalid, "must be before to")
 	}
+	query.Search = strings.TrimSpace(query.Search)
 	if len(query.Search) > 120 {
 		return query, invalidField("q", domain.CodeTooLong, "must have at most 120 characters")
 	}

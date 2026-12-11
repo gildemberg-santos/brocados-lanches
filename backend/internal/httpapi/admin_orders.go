@@ -16,6 +16,7 @@ import (
 // AdminOrderService é a dependência dos handlers de operação de pedidos.
 type AdminOrderService interface {
 	List(ctx context.Context, query domain.AdminOrderListQuery) (service.AdminPage[domain.AdminOrderListItem], error)
+	Summarize(ctx context.Context, query domain.AdminOrderSummaryQuery) (domain.AdminOrderSummary, error)
 	Get(ctx context.Context, id string) (domain.Order, error)
 	GetCustomerProfile(ctx context.Context, phone string) (*domain.CustomerProfile, error)
 	UpdateStatus(ctx context.Context, actorID, id string, request domain.OrderStatusChangeRequest) (domain.Order, error)
@@ -143,6 +144,28 @@ type adminOrderStatusRequest struct {
 	Reason string `json:"reason,omitempty"`
 }
 
+type adminOrderSummaryResponse struct {
+	OrderCount       int64                              `json:"orderCount"`
+	SubtotalCents    int64                              `json:"subtotalCents"`
+	DeliveryFeeCents int64                              `json:"deliveryFeeCents"`
+	CardFeeCents     int64                              `json:"cardFeeCents"`
+	TotalCents       int64                              `json:"totalCents"`
+	ByStatus         []adminOrderStatusSummaryResponse  `json:"byStatus"`
+	ByPaymentMethod  []adminOrderPaymentSummaryResponse `json:"byPaymentMethod"`
+}
+
+type adminOrderStatusSummaryResponse struct {
+	Status     string `json:"status"`
+	Count      int64  `json:"count"`
+	TotalCents int64  `json:"totalCents"`
+}
+
+type adminOrderPaymentSummaryResponse struct {
+	Method     string `json:"method"`
+	Count      int64  `json:"count"`
+	TotalCents int64  `json:"totalCents"`
+}
+
 func handleAdminListOrders(orders AdminOrderService, logger *slog.Logger) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if orders == nil {
@@ -166,6 +189,28 @@ func handleAdminListOrders(orders AdminOrderService, logger *slog.Logger) http.H
 		writeJSON(w, http.StatusOK, adminListEnvelope[adminOrderListItemResponse]{
 			Data: items,
 			Meta: newAdminMeta(page.Page, page.PageSize, page.Total, page.TotalPages),
+		})
+	}
+}
+
+func handleAdminOrderSummary(orders AdminOrderService, logger *slog.Logger) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if orders == nil {
+			writeUnconfigured(w, r, logger, "admin order service")
+			return
+		}
+		query, err := parseAdminOrderSummaryQuery(r)
+		if err != nil {
+			writeError(w, r, logger, err)
+			return
+		}
+		summary, err := orders.Summarize(r.Context(), query)
+		if err != nil {
+			writeError(w, r, logger, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, adminItemEnvelope[adminOrderSummaryResponse]{
+			Data: newAdminOrderSummaryResponse(summary),
 		})
 	}
 }
@@ -280,17 +325,29 @@ func parseAdminOrderListQuery(r *http.Request) (domain.AdminOrderListQuery, erro
 	if err != nil {
 		return domain.AdminOrderListQuery{}, err
 	}
-	from, err := parseOptionalAdminTime(values.Get("from"), "from")
-	if err != nil {
-		return domain.AdminOrderListQuery{}, err
-	}
-	to, err := parseOptionalAdminTime(values.Get("to"), "to")
+	summary, err := parseAdminOrderSummaryQuery(r)
 	if err != nil {
 		return domain.AdminOrderListQuery{}, err
 	}
 	return domain.AdminOrderListQuery{
 		Page: page, PageSize: pageSize,
 		Sort: values.Get("sort"), Order: values.Get("order"),
+		Status: summary.Status, Fulfillment: summary.Fulfillment,
+		From: summary.From, To: summary.To, Search: summary.Search,
+	}, nil
+}
+
+func parseAdminOrderSummaryQuery(r *http.Request) (domain.AdminOrderSummaryQuery, error) {
+	values := r.URL.Query()
+	from, err := parseOptionalAdminTime(values.Get("from"), "from")
+	if err != nil {
+		return domain.AdminOrderSummaryQuery{}, err
+	}
+	to, err := parseOptionalAdminTime(values.Get("to"), "to")
+	if err != nil {
+		return domain.AdminOrderSummaryQuery{}, err
+	}
+	return domain.AdminOrderSummaryQuery{
 		Status: values.Get("status"), Fulfillment: domain.Fulfillment(values.Get("fulfillment")),
 		From: from, To: to, Search: strings.TrimSpace(values.Get("q")),
 	}, nil
@@ -412,6 +469,30 @@ func newAdminCustomerProfileResponse(profile domain.CustomerProfile) *adminCusto
 		}
 	}
 	return response
+}
+
+func newAdminOrderSummaryResponse(summary domain.AdminOrderSummary) adminOrderSummaryResponse {
+	statuses := make([]adminOrderStatusSummaryResponse, 0, len(summary.ByStatus))
+	for _, item := range summary.ByStatus {
+		statuses = append(statuses, adminOrderStatusSummaryResponse{
+			Status: item.Status, Count: item.Count, TotalCents: item.TotalCents,
+		})
+	}
+	payments := make([]adminOrderPaymentSummaryResponse, 0, len(summary.ByPaymentMethod))
+	for _, item := range summary.ByPaymentMethod {
+		payments = append(payments, adminOrderPaymentSummaryResponse{
+			Method: item.Method, Count: item.Count, TotalCents: item.TotalCents,
+		})
+	}
+	return adminOrderSummaryResponse{
+		OrderCount:       summary.OrderCount,
+		SubtotalCents:    summary.SubtotalCents,
+		DeliveryFeeCents: summary.DeliveryFeeCents,
+		CardFeeCents:     summary.CardFeeCents,
+		TotalCents:       summary.TotalCents,
+		ByStatus:         statuses,
+		ByPaymentMethod:  payments,
+	}
 }
 
 func formatOptionalAdminTime(value *time.Time) string {

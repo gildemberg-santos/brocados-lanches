@@ -115,6 +115,12 @@ const adminRoutes: RouteRecordRaw = {
       meta: { title: 'Detalhe do pedido' },
     },
     {
+      path: 'caixa',
+      name: 'admin-cashier',
+      component: () => import('../views/admin/AdminCashierView.vue'),
+      meta: { title: 'Caixa' },
+    },
+    {
       path: 'produtos',
       name: 'admin-products',
       component: () => import('../views/admin/AdminProductsView.vue'),

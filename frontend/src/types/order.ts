@@ -245,3 +245,33 @@ export interface AdminOrderStatusRequest {
   status: string
   reason?: string
 }
+
+export interface AdminOrderSummaryQuery {
+  status?: string
+  fulfillment?: Fulfillment
+  from?: string
+  to?: string
+  q?: string
+}
+
+export interface AdminOrderStatusSummary {
+  status: string
+  count: number
+  totalCents: number
+}
+
+export interface AdminOrderPaymentSummary {
+  method: PaymentMethod | string
+  count: number
+  totalCents: number
+}
+
+export interface AdminOrderSummary {
+  orderCount: number
+  subtotalCents: number
+  deliveryFeeCents: number
+  cardFeeCents: number
+  totalCents: number
+  byStatus: AdminOrderStatusSummary[]
+  byPaymentMethod: AdminOrderPaymentSummary[]
+}

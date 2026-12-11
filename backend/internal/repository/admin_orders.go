@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/brocados-lanches/api/internal/domain"
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -16,24 +17,21 @@ import (
 
 var orderSortFields = []string{"createdAt", "number", "status", "totalCents"}
 
-// AdminListOrders devolve uma página da fila. Filtros e ordenação são
-// construídos aqui a partir de valores já validados pelo service; o cliente
-// nunca escolhe um campo do documento para ordenar.
-func (r *OrderRepository) AdminListOrders(ctx context.Context, query domain.AdminOrderListQuery) (orders []domain.Order, total int64, err error) {
+func adminOrderFilter(status string, fulfillment domain.Fulfillment, from, to *time.Time, search string) bson.D {
 	filter := bson.D{}
-	if query.Status != "" {
-		filter = append(filter, bson.E{Key: "status", Value: query.Status})
+	if status != "" {
+		filter = append(filter, bson.E{Key: "status", Value: status})
 	}
-	if query.Fulfillment != "" {
-		filter = append(filter, bson.E{Key: "fulfillment", Value: string(query.Fulfillment)})
+	if fulfillment != "" {
+		filter = append(filter, bson.E{Key: "fulfillment", Value: string(fulfillment)})
 	}
-	if query.From != nil {
-		filter = append(filter, bson.E{Key: "createdAt", Value: bson.D{{Key: "$gte", Value: query.From.UTC()}}})
+	if from != nil {
+		filter = append(filter, bson.E{Key: "createdAt", Value: bson.D{{Key: "$gte", Value: from.UTC()}}})
 	}
-	if query.To != nil {
-		filter = append(filter, bson.E{Key: "createdAt", Value: bson.D{{Key: "$lte", Value: query.To.UTC()}}})
+	if to != nil {
+		filter = append(filter, bson.E{Key: "createdAt", Value: bson.D{{Key: "$lte", Value: to.UTC()}}})
 	}
-	if digits := phoneDigits(query.Search); digits != "" {
+	if digits := phoneDigits(search); digits != "" {
 		conditions := bson.A{}
 		if number, err := strconv.ParseInt(digits, 10, 64); err == nil {
 			conditions = append(conditions, bson.D{{Key: "number", Value: number}})
@@ -43,6 +41,14 @@ func (r *OrderRepository) AdminListOrders(ctx context.Context, query domain.Admi
 		}}})
 		filter = append(filter, bson.E{Key: "$or", Value: conditions})
 	}
+	return filter
+}
+
+// AdminListOrders devolve uma página da fila. Filtros e ordenação são
+// construídos aqui a partir de valores já validados pelo service; o cliente
+// nunca escolhe um campo do documento para ordenar.
+func (r *OrderRepository) AdminListOrders(ctx context.Context, query domain.AdminOrderListQuery) (orders []domain.Order, total int64, err error) {
+	filter := adminOrderFilter(query.Status, query.Fulfillment, query.From, query.To, query.Search)
 
 	total, err = r.orders.CountDocuments(ctx, filter)
 	if err != nil {
@@ -239,4 +245,99 @@ func phoneDigits(value string) string {
 		}
 	}
 	return builder.String()
+}
+
+// AdminSummarizeOrders agrega totais do caixa no MongoDB para o filtro atual.
+// Os campos agregados são apenas números e enums do pedido; nenhum dado pessoal
+// é lido ou devolvido.
+func (r *OrderRepository) AdminSummarizeOrders(ctx context.Context, query domain.AdminOrderSummaryQuery) (domain.AdminOrderSummary, error) {
+	filter := adminOrderFilter(query.Status, query.Fulfillment, query.From, query.To, query.Search)
+	pipeline := mongo.Pipeline{
+		{{Key: "$match", Value: filter}},
+		{{Key: "$facet", Value: bson.D{
+			{Key: "totals", Value: bson.A{
+				bson.D{{Key: "$group", Value: bson.D{
+					{Key: "_id", Value: nil},
+					{Key: "orderCount", Value: bson.D{{Key: "$sum", Value: 1}}},
+					{Key: "subtotalCents", Value: bson.D{{Key: "$sum", Value: "$subtotalCents"}}},
+					{Key: "deliveryFeeCents", Value: bson.D{{Key: "$sum", Value: "$deliveryFeeCents"}}},
+					{Key: "cardFeeCents", Value: bson.D{{Key: "$sum", Value: "$cardFeeCents"}}},
+					{Key: "totalCents", Value: bson.D{{Key: "$sum", Value: "$totalCents"}}},
+				}}},
+			}},
+			{Key: "byStatus", Value: bson.A{
+				bson.D{{Key: "$group", Value: bson.D{
+					{Key: "_id", Value: "$status"},
+					{Key: "count", Value: bson.D{{Key: "$sum", Value: 1}}},
+					{Key: "totalCents", Value: bson.D{{Key: "$sum", Value: "$totalCents"}}},
+				}}},
+				bson.D{{Key: "$sort", Value: bson.D{{Key: "totalCents", Value: -1}, {Key: "_id", Value: 1}}}},
+			}},
+			{Key: "byPaymentMethod", Value: bson.A{
+				bson.D{{Key: "$group", Value: bson.D{
+					{Key: "_id", Value: "$payment.method"},
+					{Key: "count", Value: bson.D{{Key: "$sum", Value: 1}}},
+					{Key: "totalCents", Value: bson.D{{Key: "$sum", Value: "$totalCents"}}},
+				}}},
+				bson.D{{Key: "$sort", Value: bson.D{{Key: "totalCents", Value: -1}, {Key: "_id", Value: 1}}}},
+			}},
+		}}},
+	}
+
+	cursor, err := r.orders.Aggregate(ctx, pipeline)
+	if err != nil {
+		return domain.AdminOrderSummary{}, fmt.Errorf("aggregate admin order summary: %w", err)
+	}
+	defer func() { err = errors.Join(err, cursor.Close(ctx)) }()
+
+	var rows []struct {
+		Totals []struct {
+			OrderCount       int64 `bson:"orderCount"`
+			SubtotalCents    int64 `bson:"subtotalCents"`
+			DeliveryFeeCents int64 `bson:"deliveryFeeCents"`
+			CardFeeCents     int64 `bson:"cardFeeCents"`
+			TotalCents       int64 `bson:"totalCents"`
+		} `bson:"totals"`
+		ByStatus []struct {
+			ID         string `bson:"_id"`
+			Count      int64  `bson:"count"`
+			TotalCents int64  `bson:"totalCents"`
+		} `bson:"byStatus"`
+		ByPaymentMethod []struct {
+			ID         string `bson:"_id"`
+			Count      int64  `bson:"count"`
+			TotalCents int64  `bson:"totalCents"`
+		} `bson:"byPaymentMethod"`
+	}
+	if err := cursor.All(ctx, &rows); err != nil {
+		return domain.AdminOrderSummary{}, fmt.Errorf("decode admin order summary: %w", err)
+	}
+
+	summary := domain.AdminOrderSummary{
+		ByStatus:        []domain.AdminOrderStatusSummary{},
+		ByPaymentMethod: []domain.AdminOrderPaymentSummary{},
+	}
+	if len(rows) == 0 {
+		return summary, nil
+	}
+	row := rows[0]
+	if len(row.Totals) > 0 {
+		totals := row.Totals[0]
+		summary.OrderCount = totals.OrderCount
+		summary.SubtotalCents = totals.SubtotalCents
+		summary.DeliveryFeeCents = totals.DeliveryFeeCents
+		summary.CardFeeCents = totals.CardFeeCents
+		summary.TotalCents = totals.TotalCents
+	}
+	for _, item := range row.ByStatus {
+		summary.ByStatus = append(summary.ByStatus, domain.AdminOrderStatusSummary{
+			Status: item.ID, Count: item.Count, TotalCents: item.TotalCents,
+		})
+	}
+	for _, item := range row.ByPaymentMethod {
+		summary.ByPaymentMethod = append(summary.ByPaymentMethod, domain.AdminOrderPaymentSummary{
+			Method: item.ID, Count: item.Count, TotalCents: item.TotalCents,
+		})
+	}
+	return summary, nil
 }
