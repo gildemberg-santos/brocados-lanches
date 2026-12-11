@@ -20,11 +20,20 @@ describe('AdminOrderFilters', () => {
           status: 'pending',
           fulfillment: 'delivery',
           q: '8708',
-          from: '2026-11-01T00:00:00Z',
-          to: '2026-11-30T23:59:59Z',
+          from: '2026-11-01',
+          to: '2026-11-30',
         },
       ],
     ])
+  })
+
+  it('exibe as datas recebidas nos filtros', () => {
+    const wrapper = mount(AdminOrderFilters, {
+      props: { filters: { from: '2026-11-01', to: '2026-11-30' } },
+    })
+
+    expect((wrapper.find('#order-from').element as HTMLInputElement).value).toBe('2026-11-01')
+    expect((wrapper.find('#order-to').element as HTMLInputElement).value).toBe('2026-11-30')
   })
 
   it('limpa os filtros e o formulário', async () => {

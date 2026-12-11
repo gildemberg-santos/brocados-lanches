@@ -5,10 +5,12 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { playNotificationSound } from '../../features/orders/notificationSound'
+import { todayInStoreTimezone } from '../../features/admin-orders/dates'
 import { deleteAdminOrder, fetchAdminOrders } from '../../services/adminOrders'
 import { ApiError } from '../../services/http'
 import { subscribeOrderEvents, type OrderEvent } from '../../services/realtime'
 import { useAdminAuthStore } from '../../stores/adminAuth'
+import { useAdminOrdersStore } from '../../stores/adminOrders'
 import { useAdminRealtimeStore } from '../../stores/adminRealtime'
 import AdminOrdersView from './AdminOrdersView.vue'
 
@@ -109,6 +111,44 @@ describe('AdminOrdersView', () => {
         .findAll('a[href="/admin/pedidos/order-1"]')
         .some((link) => link.text() === 'Ver detalhes'),
     ).toBe(true)
+  })
+
+  it('abre a fila no dia de hoje e respeita a data informada', async () => {
+    mockedList.mockResolvedValue({
+      data: [],
+      meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 },
+    })
+
+    const { wrapper } = await mountView()
+    const today = todayInStoreTimezone()
+
+    expect(mockedList).toHaveBeenCalledWith(expect.objectContaining({ from: today, to: today }))
+    expect((wrapper.find('#order-from').element as HTMLInputElement).value).toBe(today)
+    expect((wrapper.find('#order-to').element as HTMLInputElement).value).toBe(today)
+
+    await wrapper.find('#order-from').setValue('2026-12-01')
+    await wrapper.find('#order-to').setValue('2026-12-02')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(mockedList).toHaveBeenLastCalledWith(
+      expect.objectContaining({ from: '2026-12-01', to: '2026-12-02' }),
+    )
+  })
+
+  it('aplica o dia de hoje quando a lista já foi carregada sem período', async () => {
+    mockedList.mockResolvedValue({
+      data: [],
+      meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 },
+    })
+    const store = useAdminOrdersStore()
+    store.state = 'success'
+    store.filters = { page: 1, pageSize: 20, sort: 'createdAt', order: 'desc' }
+
+    await mountView()
+
+    const today = todayInStoreTimezone()
+    expect(mockedList).toHaveBeenCalledWith(expect.objectContaining({ from: today, to: today }))
   })
 
   it('reage ao canal administrativo e recarrega a fila quando um pedido muda', async () => {

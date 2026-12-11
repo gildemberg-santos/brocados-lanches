@@ -9,6 +9,7 @@ import ErrorState from '../../components/ErrorState.vue'
 import LoadingSkeleton from '../../components/LoadingSkeleton.vue'
 import PriceText from '../../components/PriceText.vue'
 import { formatOrderDateTime } from '../../features/admin-orders/format'
+import { defaultOrderDateFilters } from '../../features/admin-orders/dates'
 import { FULFILLMENT_LABELS } from '../../features/admin-orders/orderStatus'
 import { useAdminAuthStore } from '../../stores/adminAuth'
 import { useAdminOrdersStore } from '../../stores/adminOrders'
@@ -44,8 +45,11 @@ async function confirmDelete(id: string): Promise<void> {
 }
 
 onMounted(() => {
-  if (store.state === 'idle') {
-    void store.load()
+  // A fila abre no dia de hoje da operação mesmo que o dashboard já tenha
+  // carregado a lista sem período. Filtros escolhidos pelo operador são
+  // preservados ao voltar de outra tela.
+  if (store.state === 'idle' || (!store.filters.from && !store.filters.to)) {
+    void store.applyFilters(defaultOrderDateFilters())
   }
   stopEvents = realtime.onEvent((event) => {
     if (

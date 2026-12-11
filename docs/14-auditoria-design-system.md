@@ -143,7 +143,7 @@ AUD-06, AUD-08 e AUD-09 foram corrigidos junto com a US-125. O painel passou a u
 - **Checkout:** o protótipo tem 3 etapas numeradas e botão “Finalizar no WhatsApp”; o `07` §5.5 define 5 etapas (4 na retirada), incluindo dados do cliente e revisão. A implementação segue o documento e mantém resumo lateral; a diferença em relação ao protótipo é de fidelidade, não desvio do padrão aprovado. AUD-07 era classificado como Média por ser uma lacuna em relação ao documento, não uma regressão do protótipo.
 - **Conta:** o Admin 05 do protótipo reúne dados da loja; na produção isso foi separado em `/admin/loja`, enquanto `/admin/conta` mostra usuário/papel da sessão, conforme `07` §6.11.
 - **Telas adicionais:** confirmação/acompanhamento, contato, privacidade, termos, adicionais, gestão de loja, fila de pedidos, usuários e auditoria são expansões previstas no `07`, ausentes do protótipo por ser ele apenas uma maquete sem backend.
-- **Datas UTC nos filtros do admin:** o `07` §6.8 define UTC para filtros e `America/Fortaleza` para exibição; os rótulos “De (UTC)” são fiéis ao documento. A eventual troca por máscara local é decisão de microcopy, registrada como pendência, não como defeito.
+- **Datas nos filtros do admin:** o `07` §6.8 agora define o dia da operação em `America/Fortaleza` para os filtros e para a exibição (D-065). A pendência de microcopy foi resolvida: os rótulos “De”/“Até” informam o fuso usado e o servidor interpreta a data local antes de consultar em UTC.
 - **Hero da home:** o protótipo usa gradiente laranja e a produção usa superfície neutra com card de destaque. Está dentro dos tokens e atende ao §5.1; trata-se de diferença de fidelidade visual, não de quebra de padrão.
 
 ---

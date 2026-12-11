@@ -6,23 +6,25 @@ import ErrorState from '../../components/ErrorState.vue'
 import LoadingSkeleton from '../../components/LoadingSkeleton.vue'
 import PriceText from '../../components/PriceText.vue'
 import { adminAuthErrorMessage } from '../../features/admin/auth'
+import { defaultOrderDateFilters } from '../../features/admin-orders/dates'
 import { ORDER_STATUSES, ORDER_STATUS_LABELS } from '../../features/admin-orders/orderStatus'
 import { fetchAdminOrderSummary } from '../../services/adminOrders'
 import { useAdminRealtimeStore } from '../../stores/adminRealtime'
 import type { AdminOrderListQuery, AdminOrderSummary } from '../../types/order'
 
-const DEFAULT_FILTERS: AdminOrderListQuery = {
-  status: '',
-  fulfillment: undefined,
-  q: '',
-  from: undefined,
-  to: undefined,
+function createDefaultFilters(): AdminOrderListQuery {
+  return {
+    status: '',
+    fulfillment: undefined,
+    q: '',
+    ...defaultOrderDateFilters(),
+  }
 }
 
 const realtime = useAdminRealtimeStore()
 const state = ref<'idle' | 'loading' | 'success' | 'error'>('idle')
 const summary = ref<AdminOrderSummary | null>(null)
-const filters = ref<AdminOrderListQuery>({ ...DEFAULT_FILTERS })
+const filters = ref<AdminOrderListQuery>(createDefaultFilters())
 const error = ref('')
 let stopEvents: (() => void) | null = null
 

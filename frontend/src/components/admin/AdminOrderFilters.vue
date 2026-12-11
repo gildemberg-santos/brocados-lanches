@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 
 import BaseButton from '../BaseButton.vue'
 import { ORDER_STATUSES, ORDER_STATUS_LABELS } from '../../features/admin-orders/orderStatus'
@@ -17,13 +17,27 @@ const search = ref(props.filters.q ?? '')
 const from = ref(props.filters.from?.slice(0, 10) ?? '')
 const to = ref(props.filters.to?.slice(0, 10) ?? '')
 
+// A view pode preencher o período padrão (hoje) depois da montagem; mantém o
+// formulário alinhado ao filtro aplicado pelo store.
+watch(
+  () => props.filters,
+  (filters) => {
+    status.value = filters.status ?? ''
+    fulfillment.value = filters.fulfillment ?? ''
+    search.value = filters.q ?? ''
+    from.value = filters.from?.slice(0, 10) ?? ''
+    to.value = filters.to?.slice(0, 10) ?? ''
+  },
+  { deep: true },
+)
+
 function apply(): void {
   emit('apply', {
     status: status.value || undefined,
     fulfillment: fulfillment.value ? (fulfillment.value as 'delivery' | 'pickup') : undefined,
     q: search.value.trim() || undefined,
-    from: from.value ? `${from.value}T00:00:00Z` : undefined,
-    to: to.value ? `${to.value}T23:59:59Z` : undefined,
+    from: from.value || undefined,
+    to: to.value || undefined,
   })
 }
 
@@ -69,14 +83,18 @@ function clear(): void {
     </div>
 
     <div class="admin-order-filters__field">
-      <label for="order-from">De (UTC)</label>
-      <input id="order-from" v-model="from" type="date" />
+      <label for="order-from">De</label>
+      <input id="order-from" v-model="from" type="date" aria-describedby="order-dates-hint" />
     </div>
 
     <div class="admin-order-filters__field">
-      <label for="order-to">Até (UTC)</label>
-      <input id="order-to" v-model="to" type="date" />
+      <label for="order-to">Até</label>
+      <input id="order-to" v-model="to" type="date" aria-describedby="order-dates-hint" />
     </div>
+
+    <p id="order-dates-hint" class="admin-order-filters__hint">
+      Datas no horário de Brasília (America/Fortaleza). Por padrão, o dia de hoje.
+    </p>
 
     <div class="admin-order-filters__actions">
       <BaseButton type="submit">Filtrar</BaseButton>
@@ -104,6 +122,13 @@ function clear(): void {
   color: var(--text-sub);
   font-size: var(--font-size-caption);
   font-weight: 800;
+}
+
+.admin-order-filters__hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--text-sub);
+  font-size: var(--font-size-caption);
 }
 
 .admin-order-filters input,

@@ -339,11 +339,11 @@ func parseAdminOrderListQuery(r *http.Request) (domain.AdminOrderListQuery, erro
 
 func parseAdminOrderSummaryQuery(r *http.Request) (domain.AdminOrderSummaryQuery, error) {
 	values := r.URL.Query()
-	from, err := parseOptionalAdminTime(values.Get("from"), "from")
+	from, err := parseAdminTimeFilter(values.Get("from"), "from", false)
 	if err != nil {
 		return domain.AdminOrderSummaryQuery{}, err
 	}
-	to, err := parseOptionalAdminTime(values.Get("to"), "to")
+	to, err := parseAdminTimeFilter(values.Get("to"), "to", true)
 	if err != nil {
 		return domain.AdminOrderSummaryQuery{}, err
 	}
@@ -351,18 +351,6 @@ func parseAdminOrderSummaryQuery(r *http.Request) (domain.AdminOrderSummaryQuery
 		Status: values.Get("status"), Fulfillment: domain.Fulfillment(values.Get("fulfillment")),
 		From: from, To: to, Search: strings.TrimSpace(values.Get("q")),
 	}, nil
-}
-
-func parseOptionalAdminTime(raw, field string) (*time.Time, error) {
-	if raw == "" {
-		return nil, nil
-	}
-	parsed, err := time.Parse(time.RFC3339, raw)
-	if err != nil {
-		return nil, &domain.ValidationError{Field: field, Code: domain.CodeInvalid, Message: "must be an RFC 3339 timestamp"}
-	}
-	utc := parsed.UTC()
-	return &utc, nil
 }
 
 func newAdminOrderListItemResponse(item domain.AdminOrderListItem) adminOrderListItemResponse {

@@ -839,11 +839,12 @@ Resposta/corpo parcial:
 Listagem:
 
 ```http
-GET /api/v1/admin/orders?status=pending&from=2026-11-18T00:00:00Z&to=2026-11-19T00:00:00Z&page=1&pageSize=20&sort=createdAt:desc
+GET /api/v1/admin/orders?status=pending&from=2026-11-18&to=2026-11-19&page=1&pageSize=20&sort=createdAt:desc
 ```
 
 - Parâmetros: `page` (padrão `1`), `pageSize` (padrão `20`, máximo `100`), `sort` (padrão `createdAt`) e `order` (`asc` ou `desc`, padrão `desc`).
-- Filtros: `status`, `from`, `to` (RFC 3339 UTC), `fulfillment` (`delivery`/`pickup`) e `q` (número ou dígitos do telefone; aceita o telefone formatado exibido na fila).
+- Filtros: `status`, `from`, `to`, `fulfillment` (`delivery`/`pickup`) e `q` (número ou dígitos do telefone; aceita o telefone formatado exibido na fila).
+- `from` e `to` aceitam uma data (`YYYY-MM-DD`), interpretada como o dia inteiro em `America/Fortaleza`, ou um timestamp RFC 3339 (preservado em UTC). `from` começa às `00:00:00` local e `to` termina no último instante do dia local, de modo que o painel filtre pelo dia da operação independentemente do fuso do navegador. O mesmo vale para `/admin/orders/summary` e `/admin/audit-logs`.
 - Ordenação allowlist: `createdAt`, `number`, `status`, `totalCents`. Qualquer outro campo retorna `422 VALIDATION_ERROR`.
 - A fila devolve `customerName`, `phone`, `items[]` com `name`, `quantity` e `lineTotalCents`, além de `itemCount`, subtotais e total, para identificação rápida no painel autenticado; o detalhe completo inclui snapshot, cliente, endereço, zona, pagamento, itens completos e `statusHistory`.
 - Quando existe perfil de conveniência para o telefone do pedido, o detalhe inclui `customerProfile` com `name`, `phone`, `orderCount`, `lastOrderAt`, `address`, `fulfillment`, `zoneName`, `paymentMethod`, `optedOut`, `updatedAt` e `retainedUntil`. A chave normalizada `phoneKey` nunca é devolvida. Falha na leitura do perfil não falha o detalhe do pedido.
@@ -927,9 +928,10 @@ Canal WebSocket autenticado pela mesma sessão em cookie `HttpOnly` das demais r
 ### 13.2 Auditoria (owner)
 
 ```http
-GET /api/v1/admin/audit-logs?actorId=...&entity=products&from=...&to=...&page=1&pageSize=20
+GET /api/v1/admin/audit-logs?actorId=...&entity=products&from=2026-11-01&to=2026-11-30&page=1&pageSize=20
 ```
 
+- `from` e `to` seguem a mesma regra de `/admin/orders`: data `YYYY-MM-DD` no fuso `America/Fortaleza` ou RFC 3339.
 - Somente leitura.
 - Sem PII.
 - `pageSize` máximo 100.

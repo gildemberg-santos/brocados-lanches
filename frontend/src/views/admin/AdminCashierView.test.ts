@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 
 import { fetchAdminOrderSummary } from '../../services/adminOrders'
+import { todayInStoreTimezone } from '../../features/admin-orders/dates'
 import { useAdminRealtimeStore } from '../../stores/adminRealtime'
 import AdminCashierView from './AdminCashierView.vue'
 
@@ -50,6 +51,24 @@ describe('AdminCashierView', () => {
     expect(wrapper.text()).toContain('Entregue')
     expect(wrapper.text()).toContain('Pix')
     expect(wrapper.text()).toContain('Dinheiro')
+  })
+
+  it('abre o caixa no dia de hoje por padrão', async () => {
+    mockedSummary.mockResolvedValue({
+      orderCount: 0,
+      subtotalCents: 0,
+      deliveryFeeCents: 0,
+      cardFeeCents: 0,
+      totalCents: 0,
+      byStatus: [],
+      byPaymentMethod: [],
+    })
+
+    mount(AdminCashierView)
+    await flushPromises()
+
+    const today = todayInStoreTimezone()
+    expect(mockedSummary).toHaveBeenCalledWith({ from: today, to: today })
   })
 
   it('aplica filtros ao resumo', async () => {

@@ -177,18 +177,15 @@ func parseAdminAuditQuery(r *http.Request) (domain.AuditListQuery, error) {
 		Entity:         strings.TrimSpace(r.URL.Query().Get("entity")),
 	}
 	for _, field := range []struct {
-		name string
-		dest **time.Time
-	}{{"from", &query.From}, {"to", &query.To}} {
-		raw := r.URL.Query().Get(field.name)
-		if raw == "" {
-			continue
-		}
-		parsed, err := time.Parse(time.RFC3339, raw)
+		name     string
+		dest     **time.Time
+		endOfDay bool
+	}{{"from", &query.From, false}, {"to", &query.To, true}} {
+		parsed, err := parseAdminTimeFilter(r.URL.Query().Get(field.name), field.name, field.endOfDay)
 		if err != nil {
-			return query, &domain.ValidationError{Field: field.name, Code: domain.CodeInvalid, Message: "must be RFC 3339"}
+			return query, err
 		}
-		*field.dest = &parsed
+		*field.dest = parsed
 	}
 	return query, nil
 }

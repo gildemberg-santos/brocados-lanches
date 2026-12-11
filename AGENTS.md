@@ -292,7 +292,7 @@ handler → service → repository → MongoDB
 
 - Valores monetários são `int64` em centavos, com sufixo `Cents`: `priceCents`, `feeCents`, `totalCents`.
 - Percentuais, se existirem, usam pontos-base inteiros. Nunca `float64`.
-- `time.Time` sempre UTC na persistência e na API (RFC 3339). Converta para `America/Fortaleza` só na apresentação.
+- `time.Time` sempre UTC na persistência e na API (RFC 3339). Converta para `America/Fortaleza` só na apresentação. Exceção documentada: filtros administrativos por data (`from`/`to` em pedidos, resumo e auditoria) aceitam `YYYY-MM-DD` e interpretam o dia inteiro em `America/Fortaleza` antes de converter para UTC; RFC 3339 continua aceito (D-065).
 - Carregue o fuso com `time.LoadLocation("America/Fortaleza")`; não use offset fixo.
 - O seed tem `price` em reais (ex.: `23`, `54.9`). Na importação, converta para centavos (`2300`, `5490`). Não importe `float` para o banco.
 
