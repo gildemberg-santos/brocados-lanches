@@ -112,6 +112,29 @@ describe('notificationSound', () => {
     expect(context.oscillators[0]?.stop).toHaveBeenCalledWith(0.13)
     expect(context.oscillators[0]?.connect).toHaveBeenCalledWith(context.gains[0])
     expect(context.gains[0]?.connect).toHaveBeenCalledWith(context.destination)
+    expect(context.gains[0]?.gain.linearRampToValueAtTime).toHaveBeenCalledWith(0.08, 0.02)
+  })
+
+  it('aplica o volume informado e limita o pico a 1', async () => {
+    const context = new FakeAudioContext()
+    installAudioContext(context)
+    const { playNotificationSound } = await import('./notificationSound')
+
+    expect(playNotificationSound(0.24)).toBe(true)
+    expect(context.gains[0]?.gain.linearRampToValueAtTime).toHaveBeenCalledWith(
+      0.24,
+      expect.closeTo(0.02, 10),
+    )
+    expect(context.gains[1]?.gain.linearRampToValueAtTime).toHaveBeenCalledWith(
+      0.24,
+      expect.closeTo(0.18, 10),
+    )
+
+    expect(playNotificationSound(1.5)).toBe(true)
+    expect(context.gains.at(-1)?.gain.linearRampToValueAtTime).toHaveBeenCalledWith(
+      1,
+      expect.closeTo(0.18, 10),
+    )
   })
 
   it('tenta retomar contexto suspenso e libera os nós ao terminar', async () => {

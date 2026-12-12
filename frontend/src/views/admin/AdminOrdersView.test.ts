@@ -14,9 +14,10 @@ import { useAdminOrdersStore } from '../../stores/adminOrders'
 import { useAdminRealtimeStore } from '../../stores/adminRealtime'
 import AdminOrdersView from './AdminOrdersView.vue'
 
-vi.mock('../../features/orders/notificationSound', () => ({
-  playNotificationSound: vi.fn(() => true),
-}))
+vi.mock('../../features/orders/notificationSound', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../features/orders/notificationSound')>()
+  return { ...actual, playNotificationSound: vi.fn(() => true) }
+})
 vi.mock('../../services/adminOrders', () => ({
   deleteAdminOrder: vi.fn(),
   fetchAdminOrders: vi.fn(),

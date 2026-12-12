@@ -3,7 +3,7 @@ import { ref, shallowRef, watch } from 'vue'
 
 import { ORDER_STATUS_LABELS, isOrderStatus } from '../features/admin-orders/orderStatus'
 import { formatOrderDateTime } from '../features/admin-orders/format'
-import { playNotificationSound } from '../features/orders/notificationSound'
+import { ADMIN_PEAK_VOLUME, playNotificationSound } from '../features/orders/notificationSound'
 import {
   subscribeOrderEvents,
   type OrderEvent,
@@ -33,7 +33,7 @@ export const useAdminRealtimeStore = defineStore('adminRealtime', () => {
     if (!dedupeKey || seen.has(dedupeKey)) return
     seen.add(dedupeKey)
     notification.value = { id: `${dedupeKey}|${sequence++}`, message }
-    playNotificationSound()
+    playNotificationSound(ADMIN_PEAK_VOLUME)
   }
 
   function notify(event: OrderEvent): void {

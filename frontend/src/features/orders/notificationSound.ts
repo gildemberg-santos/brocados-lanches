@@ -10,6 +10,9 @@ const TONE_SECONDS = 0.12
 const GAP_SECONDS = 0.04
 const PEAK_VOLUME = 0.08
 
+/** Volume do painel administrativo: mais alto que o acompanhamento público. */
+export const ADMIN_PEAK_VOLUME = 0.5
+
 let sharedContext: AudioContext | null = null
 
 function getAudioContext(): AudioContext | null {
@@ -47,9 +50,11 @@ export async function unlockNotificationSound(): Promise<boolean> {
   }
 }
 
-export function playNotificationSound(): boolean {
+export function playNotificationSound(peakVolume: number = PEAK_VOLUME): boolean {
   const context = getAudioContext()
   if (!context) return false
+
+  const volume = Math.min(Math.max(peakVolume, 0), 1)
 
   try {
     if (context.state === 'suspended') {
@@ -67,7 +72,7 @@ export function playNotificationSound(): boolean {
       oscillator.type = 'sine'
       oscillator.frequency.setValueAtTime(frequency, startAt)
       gain.gain.setValueAtTime(0, startAt)
-      gain.gain.linearRampToValueAtTime(PEAK_VOLUME, startAt + 0.01)
+      gain.gain.linearRampToValueAtTime(volume, startAt + 0.01)
       gain.gain.linearRampToValueAtTime(0, startAt + TONE_SECONDS)
 
       oscillator.connect(gain)

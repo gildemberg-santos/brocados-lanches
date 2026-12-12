@@ -1,13 +1,14 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { playNotificationSound } from '../features/orders/notificationSound'
+import { ADMIN_PEAK_VOLUME, playNotificationSound } from '../features/orders/notificationSound'
 import { subscribeOrderEvents, type OrderEvent } from '../services/realtime'
 import { useAdminRealtimeStore } from './adminRealtime'
 
-vi.mock('../features/orders/notificationSound', () => ({
-  playNotificationSound: vi.fn(() => true),
-}))
+vi.mock('../features/orders/notificationSound', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../features/orders/notificationSound')>()
+  return { ...actual, playNotificationSound: vi.fn(() => true) }
+})
 vi.mock('../services/realtime', () => ({ subscribeOrderEvents: vi.fn(() => vi.fn()) }))
 
 const mockedPlayNotificationSound = vi.mocked(playNotificationSound)
@@ -45,6 +46,7 @@ describe('useAdminRealtimeStore', () => {
 
     expect(store.notification?.message).toBe('Pedido #99: Pronto')
     expect(mockedPlayNotificationSound).toHaveBeenCalledTimes(1)
+    expect(mockedPlayNotificationSound).toHaveBeenCalledWith(ADMIN_PEAK_VOLUME)
   })
 
   it('inclui data e hora de realização na notificação quando disponível', () => {

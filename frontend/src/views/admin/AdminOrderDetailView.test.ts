@@ -10,9 +10,10 @@ import { subscribeOrderEvents, type OrderEvent } from '../../services/realtime'
 import { useAdminRealtimeStore } from '../../stores/adminRealtime'
 import AdminOrderDetailView from './AdminOrderDetailView.vue'
 
-vi.mock('../../features/orders/notificationSound', () => ({
-  playNotificationSound: vi.fn(() => true),
-}))
+vi.mock('../../features/orders/notificationSound', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../features/orders/notificationSound')>()
+  return { ...actual, playNotificationSound: vi.fn(() => true) }
+})
 vi.mock('../../services/adminOrders', () => ({
   fetchAdminOrder: vi.fn(),
   fetchAdminOrders: vi.fn(),
